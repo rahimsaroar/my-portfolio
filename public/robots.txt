@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
-Sitemap: https://rahim-saroar.vercel.app/sitemap.xml
-Sitemap: https://rahim-saroar.vercel.app/sitemap-images.xml
+Disallow: /api/
+Disallow: /secret/
+
+Sitemap: https://rahimsaroar.is-a.dev/sitemap.xml
+Sitemap: https://rahimsaroar.is-a.dev/sitemap-images.xml

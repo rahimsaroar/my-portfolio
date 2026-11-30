@@ -24,6 +24,7 @@ import TechMarquee  from './components/sections/TechMarquee';
 import Preloader    from './components/layout/Preloader';
 import RevealOnScroll from './components/ui/RevealOnScroll';
 import DynamicTitle from './components/layout/DynamicTitle';
+import RouteSEO from './components/layout/RouteSEO';
 import NetworkStatus from './components/layout/NetworkStatus';
 import FloatingDock from './components/layout/FloatingDock';
 import { AuthProvider } from './context/AuthContext';
@@ -259,6 +260,7 @@ const AppContent: React.FC = () => {
       )}
 
       <ScrollToTop />
+      <RouteSEO />
 
       {/* Lightweight utilities */}
       <Suspense fallback={<NullFallback />}>
