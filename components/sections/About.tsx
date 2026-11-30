@@ -1,5 +1,5 @@
 import React from 'react';
-import { GraduationCap, Code2, Cpu, Sparkles, Brain, Rocket, MapPin, Zap } from 'lucide-react';
+import { GraduationCap, Code2, Cpu, Sparkles, Brain, Rocket, MapPin, Zap, TrendingUp } from 'lucide-react';
 
 const aboutStyles = `
   @import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;900&display=swap');
@@ -259,6 +259,18 @@ const About: React.FC = () => {
                     <div className="text-left">
                       <h4 className="text-sm font-black text-slate-900 dark:text-white">Hardware & IoT</h4>
                       <p className="text-xs text-slate-500 dark:text-slate-500 mt-0.5">Arduino, ESP32, Robotics</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-5 bg-white border about-card group dark:bg-zinc-900/50 border-slate-200 dark:border-zinc-800 rounded-2xl hover:border-emerald-400/50 dark:hover:border-emerald-500/40 hover:bg-emerald-50/40 dark:hover:bg-emerald-900/10 hover:shadow-lg hover:shadow-emerald-100/50 dark:hover:shadow-none md:col-span-2">
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 transition-transform duration-300 bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-xl group-hover:scale-110 group-hover:rotate-3">
+                      <TrendingUp size={22} />
+                    </div>
+                    <div className="text-left">
+                      <h4 className="text-sm font-black text-slate-900 dark:text-white">Forex Trader</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-500 mt-0.5">1+ Year Experience · Chart Analysis & Risk Management</p>
                     </div>
                   </div>
                 </div>
