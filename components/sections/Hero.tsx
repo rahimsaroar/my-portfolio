@@ -261,7 +261,7 @@ const Hero: React.FC = () => {
             </h1>
 
             <h2 className="text-2xl font-bold md:text-3xl text-slate-700 dark:text-slate-300 font-bengali">
-              প্রযুক্তির সাথে, স্বপ্নের পথে
+              No risk, no story
             </h2>
             
             <p className="max-w-lg mx-auto text-lg leading-relaxed text-slate-500 dark:text-slate-400 lg:mx-0">
