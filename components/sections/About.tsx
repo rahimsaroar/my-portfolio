@@ -200,7 +200,7 @@ const About: React.FC = () => {
               {/* Description */}
               <div className="space-y-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
                 <p>
-                  Hi, I'm <strong className="text-slate-900 dark:text-white">Rahim</strong>, a 19-year-old innovator from Bangladesh. My world revolves around lines of code and circuits. I don't just learn technology; I live it.
+                  Hi, I'm <strong className="text-slate-900 dark:text-white">Rahim</strong>, a 20-year-old innovator from Bangladesh. My world revolves around lines of code and circuits. I don't just learn technology; I live it.
                 </p>
                 <p>
                   From building <span className="font-bold text-blue-500">AI Assistants</span> to crafting <span className="font-bold text-purple-500">IoT Gadgets</span>, I transform complex ideas into reality using Python, JavaScript, and C++.
