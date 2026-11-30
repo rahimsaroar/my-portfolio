@@ -37,7 +37,7 @@ const Hero: React.FC = () => {
     setTimeout(() => setProjectRipples(prev => prev.filter(r => r.id !== id)), 700);
   };
 
-  const toRotate = ["Web Developer", "AI Enthusiast", "Content Creator"];
+  const toRotate = ["Web Developer", "AI Enthusiast", "Content Creator", "Forex Trader"];
 
   useEffect(() => {
     const timer = setTimeout(() => {
