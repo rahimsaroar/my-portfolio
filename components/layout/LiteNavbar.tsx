@@ -29,7 +29,7 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
   const navLinks = [
     { label: 'Home',      href: '#home',      icon: <Home size={18} /> },
     { label: 'Projects',  href: '#projects',  icon: <Briefcase size={18} /> },
-    { label: 'Resources', href: '#resources', isSpecial: true, icon: <BookOpen size={18} /> },
+    { label: 'Results', href: '#resources', isSpecial: true, icon: <BookOpen size={18} /> },
     { label: 'About',     href: '#about',     icon: <User size={18} /> },
     { label: 'Contact',   href: '#contact',   icon: <Mail size={18} /> },
   ];
@@ -107,9 +107,19 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
     ? 'bg-[#0d0d0d]/90 border-white/5'
     : 'bg-white/90 border-slate-200/40';
 
-  const userAvatar  = user?.photoURL || null;
-  const userInitial = user?.displayName
-    ? user.displayName.charAt(0).toUpperCase()
+  const userMetadata = user?.user_metadata;
+  const userDisplayName =
+    (typeof userMetadata?.displayName === 'string' && userMetadata.displayName) ||
+    (typeof userMetadata?.full_name === 'string' && userMetadata.full_name) ||
+    (typeof userMetadata?.name === 'string' && userMetadata.name) ||
+    null;
+  const userAvatar =
+    (typeof userMetadata?.photoURL === 'string' && userMetadata.photoURL) ||
+    (typeof userMetadata?.avatar_url === 'string' && userMetadata.avatar_url) ||
+    (typeof userMetadata?.picture === 'string' && userMetadata.picture) ||
+    null;
+  const userInitial = userDisplayName
+    ? userDisplayName.charAt(0).toUpperCase()
     : user?.email?.charAt(0)?.toUpperCase() || 'U';
 
   /* ─── Avatar mini component ─── */
@@ -125,7 +135,7 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
       {userAvatar ? (
         <img
           src={userAvatar}
-          alt={user?.displayName || 'User'}
+          alt={userDisplayName || 'User'}
           className="object-cover w-full h-full"
           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
         />
@@ -219,7 +229,7 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
                       className="flex items-center gap-2 px-3 py-2 text-sm font-semibold transition-all duration-200 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/8 active:scale-95"
                     >
                       <UserAvatarBubble size={26} textSize="text-xs" />
-                      <span className="max-w-[80px] truncate">{user.displayName?.split(' ')[0] || 'Profile'}</span>
+                      <span className="max-w-[80px] truncate">{userDisplayName?.split(' ')[0] || 'Profile'}</span>
                     </button>
                     <button
                       onClick={handleLogout}
@@ -293,7 +303,7 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
                   <UserAvatarBubble size={44} textSize="text-base" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-bold truncate text-slate-900 dark:text-white">
-                      {user.displayName || 'User'}
+                      {userDisplayName || 'User'}
                     </div>
                     <div className="text-xs truncate text-slate-500">{user.email}</div>
                   </div>
