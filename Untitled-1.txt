@@ -1,5 +1,5 @@
 File Tree: rahim-saroar-mishu-portfolio
-Generated on: 4/17/2026, 5:31:20 PM
+Generated on: 12/1/2026, 10:56:44 AM
 Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 
 ────────────────────────────────────────────────────────────────────────────────
@@ -39,7 +39,8 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   ├── NetworkStatus.tsx
 │   │   ├── NoiseOverlay.tsx
 │   │   ├── Preloader.css
-│   │   └── Preloader.tsx
+│   │   ├── Preloader.tsx
+│   │   └── RouteSEO.tsx
 │   ├── modals/
 │   │   ├── AuthModal.tsx
 │   │   ├── ContextMenu.tsx
@@ -71,6 +72,7 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   ├── Calculator.css
 │   │   ├── Calculator.tsx
 │   │   ├── Chatbot.tsx
+│   │   ├── EducationBoardResult.tsx
 │   │   ├── FocusTimer.css
 │   │   ├── FocusTimer.tsx
 │   │   ├── GpaCalculator.tsx
@@ -99,7 +101,8 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 ├── hooks/
 │   ├── useCloudState.ts
 │   ├── useMobileDetect.ts
-│   └── usePerformanceOptimizer.ts
+│   ├── usePerformanceOptimizer.ts
+│   └── useTrades.ts
 ├── lib/
 │   ├── PerformanceOptimizer.ts
 │   ├── registerSW.ts
@@ -114,6 +117,7 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   ├── SupportPage.tsx
 │   ├── TermsAndConditions.tsx
 │   ├── ToolsPage.tsx
+│   ├── TradeRecord.tsx
 │   ├── UserProfile.tsx
 │   ├── VaultPage.tsx
 │   └── photos.config.ts
@@ -137,72 +141,10 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   ├── script.js
 │   │   ├── style.css
 │   │   └── viewer.html
+│   ├── data/
+│   │   └── trades.json
 │   ├── downloads/
 │   │   └── Exam routine.pdf
-│   ├── secret/
-│   │   ├── 1.png
-│   │   ├── 10.png
-│   │   ├── 123.png
-│   │   ├── 2.png
-│   │   ├── 3.png
-│   │   ├── 4.png
-│   │   ├── 5.png
-│   │   ├── 6.png
-│   │   ├── 7.png
-│   │   ├── 8.png
-│   │   ├── 9.png
-│   │   ├── blonde.jpg
-│   │   ├── bn.png
-│   │   ├── bn2.png
-│   │   ├── deep.jpg
-│   │   ├── f.jpg
-│   │   ├── fok.jpg
-│   │   ├── ggg.jpg
-│   │   ├── gggg.png
-│   │   ├── ggggg.png
-│   │   ├── goju.jpg
-│   │   ├── horny.jpg
-│   │   ├── hornyh.jpg
-│   │   ├── hot.jpg
-│   │   ├── lk.jpg
-│   │   ├── lk1.jpg
-│   │   ├── lk2.jpg
-│   │   ├── lk3.jpg
-│   │   ├── lk4.jpg
-│   │   ├── lk5.png
-│   │   ├── lk6.png
-│   │   ├── ll.png
-│   │   ├── ll2.png
-│   │   ├── llo.png
-│   │   ├── manual.jpg
-│   │   ├── mm1.png
-│   │   ├── mm2.png
-│   │   ├── mm3.png
-│   │   ├── new.jpg
-│   │   ├── new2.jpg
-│   │   ├── new4.jpg
-│   │   ├── nm1.jpg
-│   │   ├── nm1.png
-│   │   ├── nm2.jpg
-│   │   ├── nm3.jpg
-│   │   ├── nn1.jpg
-│   │   ├── nn2.jpg
-│   │   ├── nn3.jpg
-│   │   ├── nn4.jpg
-│   │   ├── nn5.jpg
-│   │   ├── nn6.jpg
-│   │   ├── nn7.jpg
-│   │   ├── pagla.jpg
-│   │   ├── ss1.jpg
-│   │   ├── ss10.png
-│   │   ├── ss2.jpg
-│   │   ├── ss3.jpg
-│   │   ├── ss5.png
-│   │   ├── ss6.png
-│   │   ├── ss7.png
-│   │   ├── ss8.png
-│   │   ├── ss9.png
-│   │   └── step.jpg
 │   ├── users/
 │   │   ├── 2.png
 │   │   ├── 3.jpg
@@ -213,6 +155,7 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   └── 9.jpg
 │   ├── 1.jpg
 │   ├── 159dd35c8f374d459805a3729378f4c7.txt
+│   ├── 99999.jpg
 │   ├── arrow.png
 │   ├── background.jpg
 │   ├── background2.jpg
@@ -233,10 +176,11 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   ├── mishu.png
 │   ├── mywot4b74afe4ed33f8f9012b.html
 │   ├── og-image-v2.jpg
-│   ├── og-image.jpg
 │   ├── paharpur_rahim_saroar (1).jpg
 │   ├── paharpur_rahim_saroar_1.png
 │   ├── portfolio.png
+│   ├── rahim new.png
+│   ├── rahim-saroar-01.png
 │   ├── rahim-saroar-eid.png
 │   ├── rahim-saroar-mishu-J.jpg
 │   ├── rahim-saroar-mishu-biya.jpg
@@ -264,6 +208,10 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   ├── sw.js
 │   ├── victory.jpg
 │   └── wheel.jpg
+├── scripts/
+│   └── update_trades.py
+├── trade-data/
+│   └── trades.csv
 ├── .gitignore
 ├── App.css
 ├── App.tsx
@@ -272,6 +220,7 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 ├── LICENSE
 ├── README.md
 ├── SECURITY.md
+├── Untitled-1.txt
 ├── bot.py
 ├── constants.tsx
 ├── firebase.ts
@@ -283,7 +232,6 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 ├── package-lock.json
 ├── package.json
 ├── premium-navbar-animations.css
-├── requirements.txt
 ├── tailwind.config.js
 ├── tsconfig.json
 ├── types.ts

@@ -1,0 +1,201 @@
+/* components/layout/lite-theme.css
+   📱 Mobile (Lite) only design tokens + helpers.
+   শুধু `lm-` prefix ব্যবহার করা হয়েছে — PC component-এ কেউ এই class/variable ব্যবহার করে না,
+   তাই desktop-এ এর কোনো প্রভাব নেই। */
+
+/* ───────── Tokens: light (default) ───────── */
+:root,
+[data-theme="light"] {
+    --lm-orange: #E8660F;
+    --lm-orange-2: #FF9A45;
+    --lm-orange-ink: #BF4E08;
+    /* ছোট লেখার জন্য — contrast ভালো */
+    --lm-bg: #FBF7F3;
+    --lm-surface: #FFFFFF;
+    --lm-surface-2: #F5EFEA;
+    --lm-ink: #16110E;
+    --lm-muted: #6B625B;
+    --lm-line: rgba(22, 17, 14, 0.08);
+    --lm-peach-a: #FCE6D5;
+    --lm-peach-b: #F8C9A6;
+    --lm-glass: rgba(255, 255, 255, 0.66);
+    --lm-glass-line: rgba(255, 255, 255, 0.85);
+    --lm-chip: #FFF0E3;
+    --lm-shadow: 0 14px 34px -14px rgba(140, 70, 20, 0.28);
+    --lm-skel: rgba(22, 17, 14, 0.06);
+    --lm-shimmer: rgba(255, 255, 255, 0.75);
+}
+
+/* ───────── Tokens: dark ───────── */
+html.dark,
+[data-theme="dark"] {
+    --lm-orange: #F0731A;
+    --lm-orange-2: #FFA05A;
+    --lm-orange-ink: #FFA561;
+    --lm-bg: #070605;
+    --lm-surface: #14100D;
+    --lm-surface-2: #1C1612;
+    --lm-ink: #F7F1EC;
+    --lm-muted: #A59B93;
+    --lm-line: rgba(255, 255, 255, 0.08);
+    --lm-peach-a: #3A2415;
+    --lm-peach-b: #5C3318;
+    --lm-glass: rgba(30, 22, 16, 0.68);
+    --lm-glass-line: rgba(255, 255, 255, 0.12);
+    --lm-chip: #2A1B10;
+    --lm-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.85);
+    --lm-skel: rgba(255, 255, 255, 0.06);
+    --lm-shimmer: rgba(255, 255, 255, 0.09);
+}
+
+/* ───────── Helpers ───────── */
+.lm-ink {
+    color: var(--lm-ink);
+}
+
+.lm-muted {
+    color: var(--lm-muted);
+}
+
+.lm-accent {
+    color: var(--lm-orange-ink);
+}
+
+.lm-bg {
+    background: var(--lm-bg);
+}
+
+.lm-card {
+    background: var(--lm-surface);
+    border: 1px solid var(--lm-line);
+    box-shadow: var(--lm-shadow);
+}
+
+.lm-peach {
+    background: linear-gradient(160deg, var(--lm-peach-a) 0%, var(--lm-peach-b) 100%);
+}
+
+/* backdrop-blur ইচ্ছা করেই নেই (mobile GPU) — semi-transparent solid দিয়েই glass look */
+.lm-glass {
+    background: var(--lm-glass);
+    border: 1px solid var(--lm-glass-line);
+}
+
+.lm-chip {
+    background: var(--lm-chip);
+    color: var(--lm-orange-ink);
+}
+
+.lm-btn {
+    background: linear-gradient(135deg, #EE6C12 0%, #C94F08 100%);
+    color: #fff;
+    box-shadow: 0 10px 22px -10px rgba(201, 79, 8, 0.75);
+}
+
+.lm-btn-ghost {
+    background: transparent;
+    color: var(--lm-ink);
+    border: 1px solid var(--lm-line);
+}
+
+.lm-press {
+    transition: transform 0.18s ease;
+}
+
+.lm-press:active {
+    transform: scale(0.97);
+}
+
+.lm-nav-solid {
+    background: var(--lm-surface);
+    border: 1px solid var(--lm-line);
+    box-shadow: var(--lm-shadow);
+}
+
+.lm-scope a:focus-visible,
+.lm-scope button:focus-visible {
+    outline: 2px solid var(--lm-orange-2);
+    outline-offset: 3px;
+}
+
+/* ───────── Motion (সীমিত — একটাই entrance) ───────── */
+@keyframes lm-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.lm-rise {
+    animation: lm-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes lm-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+.lm-cursor {
+    animation: lm-blink 0.8s step-end infinite;
+}
+
+/* ───────── Skeleton (LitePreloader) ───────── */
+.lm-preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    overflow: hidden;
+    background: var(--lm-bg);
+    transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 1;
+    visibility: visible;
+}
+
+.lm-preloader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.lm-skel {
+    position: relative;
+    overflow: hidden;
+    background: var(--lm-skel);
+}
+
+.lm-skel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--lm-shimmer), transparent);
+    animation: lm-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes lm-shimmer {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .lm-rise,
+    .lm-cursor,
+    .lm-skel::after {
+        animation: none;
+    }
+
+    .lm-press {
+        transition: none;
+    }
+}

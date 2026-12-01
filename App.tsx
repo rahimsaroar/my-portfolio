@@ -22,6 +22,7 @@ import Hero         from './components/sections/Hero';
 import LiteHero     from './components/sections/LiteHero';
 import TechMarquee  from './components/sections/TechMarquee';
 import Preloader    from './components/layout/Preloader';
+import LitePreloader from './components/layout/LitePreloader'; // 📱 mobile-only skeleton
 import RevealOnScroll from './components/ui/RevealOnScroll';
 import DynamicTitle from './components/layout/DynamicTitle';
 import RouteSEO from './components/layout/RouteSEO';
@@ -237,6 +238,7 @@ const AppContent: React.FC = () => {
   }, [isMobileLite, toggleTheme]);
 
   const Reveal = isMobileLite ? LiteReveal : RevealOnScroll;
+  const PreloaderView = isMobileLite ? LitePreloader : Preloader; // PC → আগের Preloader
 
   return (
     <main className="relative min-h-screen overflow-x-hidden font-sans transition-colors duration-300 bg-white dark:bg-[#000000] text-slate-900 dark:text-white">
@@ -298,7 +300,7 @@ const AppContent: React.FC = () => {
           element={
             <>
               {isLoading && (
-                <Preloader
+                <PreloaderView
                   onFinish={() => {
                     setIsLoading(false);
                     setShowBanner(true);

@@ -1,9 +1,48 @@
-// 📱 LiteHero.tsx — Mobile Lite Version
-// Heavy effects সরানো হয়েছে: Tilt3D, spinning borders, orbit dots, pulsing rings, blob animations
-// কিন্তু same visual identity রাখা হয়েছে
+// 📱 LiteHero.tsx — Mobile Lite Version (স্ক্রিনশটের বাম ফোনের ডিজাইন)
+// Peach card → orange blob + ছবি + glass stats + email chip, নিচে সাদা অংশে নাম/role/বাটন।
+// Heavy effect নেই: blur নেই, শুধু একটা entrance + typing cursor।
+// ✅ PC-তে Hero.tsx ব্যবহার হয় — এই ফাইল শুধু isMobileLite হলে লোড হয়।
 
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, Sparkles, Github, Facebook, Linkedin, Mail, Coffee } from 'lucide-react';
+import { ArrowRight, Coffee, Mail } from 'lucide-react';
+import '../layout/lite-theme.css';
+
+/* ── ⚙️ সহজে বদলানোর জন্য একজায়গায় ── */
+const HERO_IMG = '/paharpur_rahim_saroar (1).jpg';
+// ছবির background transparent (cut-out PNG) হলে true করো —
+// তখন arch frame ছাড়াই মানুষটা সরাসরি orange blob-এর উপর বসবে (স্ক্রিনশটের মতো)।
+const HERO_IS_CUTOUT = false;
+const CONTACT_EMAIL = 'rahimsaroarmishu@gmail.com'; // ⚠️ আসল email দাও (আগের কোডেও এটাই ছিল)
+
+const ROLES = ['Web Developer', 'AI Enthusiast', 'Content Creator', 'Forex Trader'];
+
+const STATS = [
+  { value: '15+', label: 'Projects',     emoji: '🚀' },
+  { value: '3+',  label: 'Years Coding', emoji: '💡' },
+  { value: '5+',  label: 'Tech Domains', emoji: '😍' },
+];
+
+/* Orange blob + সাদা curved রেখা (স্ক্রিনশটের citrus-style shape) */
+const Blob: React.FC = () => (
+  <svg viewBox="0 0 300 270" className="w-full h-auto" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="lmBlob" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#FF9A45" />
+        <stop offset="1" stopColor="#EE6410" />
+      </linearGradient>
+    </defs>
+    <path
+      d="M34 128C22 66 84 14 156 20c64 6 126 30 134 100 8 72-52 128-124 132C94 256 46 198 34 128Z"
+      fill="url(#lmBlob)"
+    />
+    <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.92">
+      <path d="M60 78C112 92 150 150 150 250" />
+      <path d="M118 30C146 80 196 112 286 122" />
+      <path d="M40 150C96 150 142 176 196 252" />
+      <path d="M204 22C206 84 232 130 270 190" />
+    </g>
+  </svg>
+);
 
 const LiteHero: React.FC = () => {
   const [text, setText] = useState('');
@@ -11,12 +50,10 @@ const LiteHero: React.FC = () => {
   const [loopNum, setLoopNum] = useState(0);
   const [typingSpeed, setTypingSpeed] = useState(150);
 
-  const toRotate = ["Web Developer", "AI Enthusiast", "Content Creator"];
-
   useEffect(() => {
     const handleTyping = () => {
-      const i = loopNum % toRotate.length;
-      const fullText = toRotate[i];
+      const i = loopNum % ROLES.length;
+      const fullText = ROLES[i];
       setText(isDeleting ? fullText.substring(0, text.length - 1) : fullText.substring(0, text.length + 1));
       setTypingSpeed(isDeleting ? 30 : 100);
       if (!isDeleting && text === fullText) {
@@ -33,186 +70,108 @@ const LiteHero: React.FC = () => {
   return (
     <section
       id="home"
-      className="relative flex items-center min-h-screen pt-24 pb-12 overflow-hidden transition-colors duration-300 bg-white dark:bg-black"
+      className="relative px-3 pt-3 pb-8 transition-colors duration-300 lm-scope lm-bg"
     >
-      <style>{`
-        @keyframes lite-cursor {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0; }
-        }
-        .lite-cursor { animation: lite-cursor 0.75s step-end infinite; }
+      <div className="relative mx-auto w-full max-w-[480px] overflow-hidden rounded-[32px] lm-card lm-rise">
 
-        @keyframes lite-fade-up {
-          from { opacity: 0; transform: translateY(20px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .lite-fade-1 { animation: lite-fade-up 0.6s ease-out 0.1s both; }
-        .lite-fade-2 { animation: lite-fade-up 0.6s ease-out 0.25s both; }
-        .lite-fade-3 { animation: lite-fade-up 0.6s ease-out 0.4s both; }
-        .lite-fade-4 { animation: lite-fade-up 0.6s ease-out 0.55s both; }
+        {/* ═══ উপরের peach অংশ ═══ (fixed header এর নিচে 72px জায়গা ছাড়া আছে) */}
+        <div className="relative lm-peach h-[372px] overflow-hidden">
 
-        .lite-photo-wrap:hover .lite-photo { transform: scale(1.04); }
-        .lite-photo { transition: transform 0.5s ease; }
-      `}</style>
-
-      {/* Static gradient blobs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className="absolute top-[-10%] right-[-5%] w-[45%] h-[45%] rounded-full opacity-20 dark:opacity-15"
-          style={{ background: 'radial-gradient(circle, #8b5cf6 0%, #3b82f6 60%, transparent 80%)' }}
-        />
-        <div
-          className="absolute bottom-[-5%] left-[-5%] w-[40%] h-[40%] rounded-full opacity-15 dark:opacity-10"
-          style={{ background: 'radial-gradient(circle, #ec4899 0%, #8b5cf6 60%, transparent 80%)' }}
-        />
-      </div>
-
-      <div className="container relative z-10 px-4 mx-auto sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-12 lg:flex-row lg:items-center lg:gap-16">
-
-          {/* LEFT: Text Content */}
-          <div className="flex flex-col items-center w-full text-center lg:w-1/2 lg:items-start lg:text-left">
-
-            <div className="inline-flex items-center gap-2 px-4 py-2 mb-5 text-sm font-semibold text-purple-700 border rounded-full lite-fade-1 border-purple-300/40 dark:border-purple-700/40 bg-purple-50/80 dark:bg-purple-950/40 dark:text-purple-300">
-              <Sparkles size={14} className="text-purple-500" />
-              <span>Open to Opportunities</span>
-            </div>
-
-            <div className="lite-fade-2">
-              <h1 className="mb-1 text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl text-slate-900 dark:text-white">
-                Hi, I'm{' '}
-              </h1>
-              <h1
-                className="text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl"
-                style={{
-                  background: 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 50%, #ec4899 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                }}
-              >
-                Rahim Saroar
-              </h1>
-            </div>
-
-            <div className="lite-fade-3 flex items-center gap-2 mt-4 mb-4 text-xl sm:text-2xl font-bold text-slate-600 dark:text-slate-300 min-h-[36px]">
-              <span>{text}</span>
-              <span className="text-purple-500 lite-cursor">|</span>
-            </div>
-
-            <p className="max-w-lg mb-8 text-base leading-relaxed lite-fade-3 sm:text-lg text-slate-500 dark:text-slate-400">
-              A passionate developer from Bangladesh, building creative digital experiences with{' '}
-              <span className="font-semibold text-purple-600 dark:text-purple-400">Python</span>,{' '}
-              <span className="font-semibold text-blue-600 dark:text-blue-400">React</span>, and AI.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 mb-8 lite-fade-4">
-              <a
-                href="#projects"
-                className="flex items-center gap-2 px-6 py-3 font-bold text-white transition-all duration-200 group rounded-2xl active:scale-95"
-                style={{ background: 'linear-gradient(135deg, #6d28d9, #2563eb)' }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-              >
-                <span>View Projects</span>
-                <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
-              </a>
-
-              <a
-                href="https://www.buymeacoffee.com/rahimsaroar"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-6 py-3 font-bold transition-all duration-200 border-2 group rounded-2xl active:scale-95 bg-amber-50 dark:bg-amber-950/40 border-amber-400/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60"
-              >
-                <Coffee size={18} className="transition-transform group-hover:scale-110" />
-                <span>Buy Me a Coffee</span>
-              </a>
-            </div>
-
-            <div className="flex items-center gap-6 lite-fade-4 text-slate-400">
-              <a href="https://github.com/rahimmishu" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-slate-900 dark:hover:text-white active:scale-95">
-                <Github size={24} />
-              </a>
-              <a href="https://www.facebook.com/rahimsaroar" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-blue-600 active:scale-95">
-                <Facebook size={24} />
-              </a>
-              <a href="https://www.linkedin.com/in/rahim-saroar/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-blue-500 active:scale-95">
-                <Linkedin size={24} />
-              </a>
-              <a href="mailto:rahim@example.com" className="transition-colors hover:text-red-500 active:scale-95">
-                <Mail size={24} />
-              </a>
-            </div>
+          {/* orange blob */}
+          <div className="absolute -left-[8%] top-[84px] w-[92%] pointer-events-none">
+            <Blob />
           </div>
 
-          {/* RIGHT: Image */}
-          <div className="relative flex justify-center w-full lite-fade-4 lg:w-1/2 lg:justify-end">
-
-            <div
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] rounded-full blur-[60px] opacity-30 pointer-events-none"
-              style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.6) 0%, rgba(59,130,246,0.4) 50%, transparent 70%)' }}
+          {/* ছবি */}
+          {HERO_IS_CUTOUT ? (
+            <img
+              src={HERO_IMG}
+              alt="Rahim Saroar Mishu"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              className="absolute bottom-0 left-[2%] h-[300px] w-auto max-w-none object-contain"
             />
-
-            <div className="lite-photo-wrap relative z-10 w-64 sm:w-72 lg:w-[340px] xl:w-[380px]">
-
-              <div
-                className="p-[3px] rounded-[52px]"
-                style={{ background: 'linear-gradient(135deg, #8b5cf6, #3b82f6, #ec4899)' }}
-              >
-                <div className="relative rounded-[50px] overflow-hidden shadow-2xl">
-                  {/* ✅ FIX: Hero image — mobile-তেও eager load করতে হবে।
-                      এটা viewport-এর উপরে থাকে, lazy করলে দেরি হয় */}
-                  <img
-                    src="/paharpur_rahim_saroar (1).jpg"
-                    alt="Rahim Saroar Mishu"
-                    loading="eager"
-                    decoding="async"
-                    fetchPriority="high"
-                    className="lite-photo w-full aspect-[4/5] object-cover object-top"
-                  />
-                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-                </div>
-              </div>
-
-              {/* Badges */}
-              <div
-                className="absolute z-20 flex items-center gap-2 px-3 py-2 border shadow-lg rounded-2xl -top-3 -left-4 border-white/10"
-                style={{ background: 'linear-gradient(135deg, rgba(30,30,60,0.92), rgba(60,20,90,0.92))' }}
-              >
-                <span className="text-sm">💻</span>
-                <span className="flex flex-col leading-none">
-                  <span className="text-[8px] text-white/50 font-semibold uppercase tracking-widest">Role</span>
-                  <span className="text-[11px] text-white font-bold">Full Stack Dev</span>
-                </span>
-              </div>
-
-              <div
-                className="absolute z-20 flex items-center gap-2 px-3 py-2 border shadow-lg rounded-2xl -bottom-3 -left-3 border-white/10"
-                style={{ background: 'linear-gradient(135deg, rgba(20,40,30,0.92), rgba(10,80,50,0.92))' }}
-              >
-                <span className="text-sm">🇧🇩</span>
-                <span className="flex flex-col leading-none">
-                  <span className="text-[8px] text-white/50 font-semibold uppercase tracking-widest">Based in</span>
-                  <span className="text-[11px] text-white font-bold">Bangladesh</span>
-                </span>
-              </div>
-
-              <div
-                className="absolute z-20 flex items-center gap-2 px-3 py-2 -translate-y-1/2 border shadow-lg rounded-2xl top-1/2 -right-4 border-white/10"
-                style={{ background: 'linear-gradient(135deg, rgba(40,20,10,0.92), rgba(90,50,10,0.92))' }}
-              >
-                <span className="text-sm">🤖</span>
-                <span className="flex flex-col leading-none">
-                  <span className="text-[8px] text-white/50 font-semibold uppercase tracking-widest">Loves</span>
-                  <span className="text-[11px] text-white font-bold">AI & Python</span>
-                </span>
-              </div>
-
+          ) : (
+            <div className="absolute bottom-0 left-[6%] h-[250px] w-[56%] overflow-hidden rounded-t-[999px]">
+              <img
+                src={HERO_IMG}
+                alt="Rahim Saroar Mishu"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                className="object-cover object-top w-full h-full"
+              />
             </div>
+          )}
+
+          {/* glass stats card */}
+          <div className="absolute right-3 bottom-7 w-[43%] min-w-[138px] space-y-3 rounded-[20px] p-3.5 lm-glass">
+            {STATS.map((s) => (
+              <div key={s.label}>
+                <p className="text-[17px] font-bold leading-none lm-ink">{s.value}</p>
+                <p className="mt-1 text-[11px] leading-none lm-muted">
+                  {s.label} <span aria-hidden="true">{s.emoji}</span>
+                </p>
+              </div>
+            ))}
           </div>
 
+          {/* email chip */}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className="absolute left-3 bottom-3 flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-medium lm-glass lm-ink lm-press"
+          >
+            <span className="grid w-5 h-5 text-white rounded-md place-items-center" style={{ background: '#E5484D' }}>
+              <Mail size={11} />
+            </span>
+            {CONTACT_EMAIL}
+          </a>
+        </div>
+
+        {/* ═══ নিচের সাদা অংশ ═══ */}
+        <div className="px-6 pt-6 pb-7">
+          <p className="text-[18px] font-semibold lm-accent">Rahim Saroar</p>
+
+          <h1 className="mt-0.5 text-[28px] font-bold leading-tight lm-ink min-h-[40px]">
+            <span className="sr-only">Web Developer, AI Enthusiast and Content Creator</span>
+            <span aria-hidden="true">{text}</span>
+            <span aria-hidden="true" className="lm-cursor lm-accent">|</span>
+          </h1>
+
+          <p className="mt-2 text-[13px] leading-relaxed lm-muted">
+            A passionate developer from Bangladesh, building creative digital experiences with{' '}
+            <span className="font-semibold lm-accent">Python</span>,{' '}
+            <span className="font-semibold lm-accent">React</span> and AI.
+          </p>
+
+          <div className="flex flex-wrap items-center mt-6 gap-x-5 gap-y-3">
+            <a
+              href="#projects"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="flex h-[46px] items-center rounded-full pl-5 pr-1.5 text-[14px] font-semibold lm-btn lm-press"
+            >
+              <span>View Projects</span>
+              <span className="ml-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-white/20">
+                <ArrowRight size={16} />
+              </span>
+            </a>
+
+            <a
+              href="https://www.buymeacoffee.com/rahimsaroar"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-[13px] font-medium leading-tight lm-accent lm-press"
+            >
+              <span className="grid h-[44px] w-[44px] place-items-center rounded-full lm-btn">
+                <Coffee size={18} />
+              </span>
+              <span>Buy Me<br />a Coffee</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
