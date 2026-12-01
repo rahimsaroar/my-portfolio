@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Sparkles, Github, Facebook, Linkedin, Mail, Coffee } from 'lucide-react';
+import { ArrowRight, Sparkles, Github, Facebook, Linkedin, Instagram, TrendingUp, Mail, Coffee } from 'lucide-react';
 import Tilt3D from '../ui/Tilt3D';
 import { triggerIsland } from '../layout/DynamicIsland';
 
@@ -358,10 +358,22 @@ const Hero: React.FC = () => {
 
             {/* Social Icons */}
             <div className="flex items-center justify-center gap-6 pt-6 lg:justify-start text-slate-400">
-              <a href="https://github.com/rahimmishu" target="_blank" className="transition-all hover:text-slate-900 dark:hover:text-white hover:scale-110"><Github size={24} /></a>
-              <a href="https://www.facebook.com/rahimsaroar" target="_blank" className="transition-all hover:text-blue-600 hover:scale-110"><Facebook size={24} /></a>
-              <a href="https://www.linkedin.com/in/rahim-saroar/" target="_blank" className="transition-all hover:text-blue-500 hover:scale-110"><Linkedin size={24} /></a>
-              <a href="mailto:rahim@example.com" className="transition-all hover:text-red-500 hover:scale-110"><Mail size={24} /></a>
+              <a href="https://github.com/rahimmishu" target="_blank" rel="noopener noreferrer" className="transition-all hover:text-slate-900 dark:hover:text-white hover:scale-110">
+                <Github size={24} />
+              </a>
+              <a href="https://www.facebook.com/rahimsaroar" target="_blank" rel="noopener noreferrer" className="transition-all hover:text-blue-600 hover:scale-110">
+                <Facebook size={24} />
+              </a>
+              <a href="https://www.linkedin.com/in/rahim-saroar/" target="_blank" rel="noopener noreferrer" className="transition-all hover:text-blue-500 hover:scale-110">
+                <Linkedin size={24} />
+              </a>
+              <a href="https://www.instagram.com/fx_rahim_saroar" target="_blank" rel="noopener noreferrer" className="transition-all hover:text-pink-500 hover:scale-110">
+                <Instagram size={24} />
+              </a>
+              <a href="https://one.exnessonelink.com/a/lf1vnth4dm" target="_blank" rel="noopener noreferrer" className="transition-all hover:text-yellow-500 hover:scale-110">
+                <TrendingUp size={24} />
+              </a>
+              <a href="mailto:rahimsaroarmishu@gmail.com" className="transition-all hover:text-red-500 hover:scale-110"><Mail size={24} /></a>
             </div>
           </div>
 
