@@ -184,10 +184,6 @@ const GlassChart: React.FC<{ data: ChartPoint[]; height: number; intro?: boolean
                 <stop offset="0" stopColor="#2c6df0" />
                 <stop offset="1" stopColor="#4a90ff" />
               </linearGradient>
-              <filter id="trxGlow" x="-5%" y="-30%" width="110%" height="160%">
-                <feGaussianBlur stdDeviation="3" result="b" />
-                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
             </defs>
 
             {/* ড্যাশড গ্রিড */}
@@ -205,7 +201,10 @@ const GlassChart: React.FC<{ data: ChartPoint[]; height: number; intro?: boolean
 
             {/* লাইন + marker: পেজ ওপেনে নিচ থেকে উপরে উঠবে */}
             <g className={intro ? 'trx-intro-g' : undefined} style={{ transformOrigin: `0px ${PAD.top + geo.innerH}px` }}>
-            <path d={geo.path} fill="none" stroke="url(#trxLine)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" filter="url(#trxGlow)" className="trx-line" />
+            {/* glow: SVG filter-এর বদলে নরম মোটা স্ট্রোক (মোবাইল GPU glitch এড়াতে) */}
+            <path d={geo.path} fill="none" stroke="#4a90ff" strokeOpacity={0.10} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={geo.path} fill="none" stroke="#4a90ff" strokeOpacity={0.16} strokeWidth={7.5} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={geo.path} fill="none" stroke="url(#trxLine)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="trx-line" />
 
             {/* active marker: সাদা রিং + নীল কেন্দ্র */}
             <circle cx={ap.x} cy={ap.y} r={14} fill="rgba(74,144,255,0.22)" />
@@ -639,7 +638,9 @@ const CSS = `
 .trx-fade-late{animation:trxFade .6s ease 1.1s both}
 
 /* hero + halo */
-.trx-hero{position:relative; padding-bottom:6px}
+.trx-hero{position:relative; z-index:1; padding-bottom:6px}
+/* গোল halo-র কালো ডিস্ক কার্ডের নিচে নেমে আসে — Stat tiles আর Trade Log যেন সবসময় তার উপরে থাকে */
+.trx-stats,.trx-log{position:relative; z-index:2}
 .trx-halo{position:absolute; left:-45%; right:-45%; top:40%; bottom:-340px; overflow:hidden; z-index:0; pointer-events:none;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 78%,transparent 100%);
   mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 78%,transparent 100%)}
@@ -764,6 +765,18 @@ const CSS = `
   .trx-btn{width:100%}
   .trx-halo{left:-70%; right:-70%; top:46%}
   .trx-halo span{width:92%}
+}
+/* টাচ ডিভাইস (ফোন/ট্যাবলেট): backdrop-filter + অ্যানিমেটেড parent মিলে Chrome-এ গ্রাফের বাম পাশে glitch box তৈরি করত।
+   তাই এখানে blur বাদ, বদলে ব্যাকগ্রাউন্ড একটু ঘন — দেখতে প্রায় একই থাকে। */
+@media (hover:none) and (pointer:coarse){
+  .trx-card{
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+    background:
+      radial-gradient(120% 70% at 50% 108%, rgba(70,120,235,.55), rgba(40,80,190,.18) 45%, transparent 70%),
+      linear-gradient(180deg, rgba(16,40,84,.88), rgba(7,20,48,.86));
+    transform:translateZ(0);
+  }
+  .trx-chart{transform:translateZ(0)}
 }
 @media (prefers-reduced-motion:reduce){ .trx-tip{transition:none} .trx-intro-g,.trx-fade-late,.trx-back{animation:none} .trx-btn::before,.trx-btn:hover::before,.trx-btn:active::before{animation:none!important} .trx-plane{transition:none} }
 `;
