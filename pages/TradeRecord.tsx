@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
 import {
+  Area,
+  ComposedChart,
   Line,
-  LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -31,11 +33,14 @@ export interface Trade {
 }
 
 interface ChartPoint {
+  idx: number;
   rawDate: string;
   formattedDate: string;
   pair: string;
   tradeRR: number;
   cumulativeRR: number;
+  isWin: boolean;
+  prevRR?: number;
 }
 
 const TIMEFRAMES: Timeframe[] = ['1D', '7D', '30D', '1Y', 'All'];
@@ -139,6 +144,48 @@ function formatRR(value: number): string {
   return '0.0RR';
 }
 
+function formatShortDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  const parsed = parseTradeDate(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    .toUpperCase();
+}
+
+const EndPill: React.FC<{ x: number; y: number; text: string; muted?: boolean }> = ({
+  x,
+  y,
+  text,
+  muted,
+}) => (
+  <g transform={`translate(${x + 14}, ${y})`} opacity={0}>
+    <animate attributeName="opacity" from="0" to="1" begin="0.6s" dur="0.4s" fill="freeze" />
+    <rect
+      x={0}
+      y={-11}
+      width={56}
+      height={22}
+      rx={11}
+      fill={muted ? 'rgba(255,255,255,0.03)' : 'rgba(34,197,94,0.14)'}
+      stroke={muted ? '#6b6b6b' : '#22c55e'}
+      strokeWidth={1.5}
+      strokeDasharray={muted ? '3 3' : undefined}
+    />
+    <text
+      x={28}
+      y={3.5}
+      textAnchor="middle"
+      fontSize={10}
+      fontWeight={600}
+      letterSpacing="0.08em"
+      fill="#ffffff"
+    >
+      {text}
+    </text>
+  </g>
+);
+
 interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{ payload: ChartPoint }>;
@@ -154,7 +201,7 @@ const ChartTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
   const isPositiveCumulative = point.cumulativeRR >= 0;
 
   return (
-    <div className="bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg px-3.5 py-2.5 shadow-xl">
+    <div className="bg-[#0a0a0a]/95 border border-green-500/30 rounded-xl px-4 py-3 shadow-[0_12px_40px_-12px_rgba(34,197,94,0.35)]">
       <div className="flex items-center justify-between gap-4 text-xs text-gray-400 mb-1.5">
         <span className="font-mono tabular-nums">{point.formattedDate}</span>
         <span className="font-medium text-white">{point.pair}</span>
@@ -264,15 +311,16 @@ const TradeRecord: React.FC = () => {
   const [timeframe, setTimeframe] = useState<Timeframe>('All');
   const [resultFilter, setResultFilter] = useState<ResultFilter>('All');
 
-  const chartData = useMemo<ChartPoint[]>(() => {
+  const { chartData, prevTotal, prevCount } = useMemo(() => {
     const sortedTrades = [...trades].sort(
       (a, b) => parseTradeDate(a.date).getTime() - parseTradeDate(b.date).getTime()
     );
 
-    if (sortedTrades.length === 0) return [];
+    if (sortedTrades.length === 0) {
+      return { chartData: [] as ChartPoint[], prevTotal: null as number | null, prevCount: 0 };
+    }
 
-    // Anchor relative timeframe windows to the latest trade date so mock data
-    // stays consistent; replace with Date.now() when connecting a live feed.
+    // Timeframe window latest trade date থেকে পিছনে গোনা হয়।
     const latestTradeTime = parseTradeDate(
       sortedTrades[sortedTrades.length - 1].date
     ).getTime();
@@ -287,21 +335,100 @@ const TradeRecord: React.FC = () => {
             return tradeTime >= cutoffTime;
           });
 
+    // আগের সমান সময়ের (previous period) ট্রেড — ডটেড লাইনের জন্য ('All'-এ নেই)
+    let prevCumulative: number[] = [];
+    if (timeframe !== 'All') {
+      const windowMs = TIMEFRAME_DAYS[timeframe] * msPerDay;
+      let run = 0;
+      prevCumulative = sortedTrades
+        .filter((trade) => {
+          const t = parseTradeDate(trade.date).getTime();
+          return t >= latestTradeTime - 2 * windowMs && t < latestTradeTime - windowMs;
+        })
+        .map((trade) => {
+          run = Number((run + trade.rr).toFixed(2));
+          return run;
+        });
+    }
+
     let runningTotal = 0;
-    return timeframeTrades.map((trade) => {
+    const points: ChartPoint[] = timeframeTrades.map((trade, i) => {
       runningTotal = Number((runningTotal + trade.rr).toFixed(2));
       return {
+        idx: i,
         rawDate: trade.date,
         formattedDate: formatFullDate(trade.date),
         pair: trade.pair,
         tradeRR: trade.rr,
         cumulativeRR: runningTotal,
+        isWin: trade.result === 'Win',
+        prevRR: prevCumulative[i],
       };
     });
+
+    return {
+      chartData: points,
+      prevTotal: prevCumulative.length > 0 ? prevCumulative[prevCumulative.length - 1] : null,
+      prevCount: prevCumulative.length,
+    };
   }, [timeframe, trades]);
 
   const periodNetRR =
     chartData.length > 0 ? chartData[chartData.length - 1].cumulativeRR : 0;
+  const periodWinRate =
+    chartData.length > 0
+      ? Math.round((chartData.filter((p) => p.isWin).length / chartData.length) * 100)
+      : 0;
+  const deltaVsPrev = prevTotal !== null ? periodNetRR - prevTotal : null;
+
+  // X-axis-এ ~6টা সমান দূরত্বের তারিখ লেবেল
+  const xTicks = useMemo(() => {
+    const n = chartData.length;
+    if (n <= 1) return [0];
+    const count = Math.min(6, n);
+    return Array.from(
+      new Set(Array.from({ length: count }, (_, i) => Math.round((i * (n - 1)) / (count - 1))))
+    );
+  }, [chartData]);
+
+  // কিছু পয়েন্টে ফাঁপা ডট, শেষ পয়েন্টে ভরাট ডট (রেফারেন্স ডিজাইনের মতো)
+  const dotStep = Math.max(1, Math.floor(chartData.length / 6));
+  const lastIdx = chartData.length - 1;
+  const pillLabel =
+    (targetIdx: number, text: string, muted = false) =>
+    (p: { x?: number | string; y?: number | string; index?: number }) => {
+      const x = Number(p.x);
+      const y = Number(p.y);
+      if (p.index !== targetIdx || Number.isNaN(x) || Number.isNaN(y)) {
+        return <g key={`pill-empty-${p.index}`} />;
+      }
+      return <EndPill key={`pill-${text}`} x={x} y={y} text={text} muted={muted} />;
+    };
+  const renderDot = (props: { cx?: number; cy?: number; index?: number }) => {
+    const { cx, cy, index = 0 } = props;
+    if (cx === undefined || cy === undefined) return <g key={`dot-${index}`} />;
+    if (index === lastIdx) {
+      return (
+        <g key={`dot-${index}`}>
+          <circle cx={cx} cy={cy} r={11} fill="#22c55e" opacity={0.18} />
+          <circle cx={cx} cy={cy} r={6.5} fill="#22c55e" />
+        </g>
+      );
+    }
+    const show = index % dotStep === 0 && lastIdx - index >= Math.ceil(dotStep / 2);
+    if (!show) return <g key={`dot-${index}`} />;
+    return (
+      <circle
+        key={`dot-${index}`}
+        cx={cx}
+        cy={cy}
+        r={4.5}
+        fill="#141414"
+        stroke="#22c55e"
+        strokeWidth={2.5}
+      />
+    );
+  };
 
   const filteredTableTrades = useMemo(() => {
     const ordered = [...trades].reverse();
@@ -427,149 +554,213 @@ const TradeRecord: React.FC = () => {
           {/* Chart Section */}
           <motion.div
             variants={sectionVariants}
-            className="bg-[#141414] border border-[#2a2a2a] rounded-xl p-5 sm:p-7"
+            className="relative overflow-hidden rounded-[28px] border border-[#2a2a2a] bg-gradient-to-b from-[#181818] to-[#101010] p-5 sm:p-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
           >
-            <div className="flex flex-col justify-between gap-4 mb-6 md:flex-row md:items-center">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight text-white sm:text-lg">
-                  Cumulative RR Curve
-                </h2>
-                <AnimatePresence mode="wait">
-                  {chartData.length > 0 && (
-                    <motion.p
-                      key={`meta-${timeframe}`}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                      className="mt-1 font-mono text-xs text-gray-400 sm:text-sm tabular-nums"
-                    >
-                      {chartData[0].formattedDate} &ndash;{' '}
-                      {chartData[chartData.length - 1].formattedDate}
-                      <span aria-hidden="true" className="mx-2 text-[#2a2a2a]">
-                        /
-                      </span>
-                      <span
-                        className={
-                          periodNetRR >= 0 ? 'text-green-500' : 'text-red-500'
-                        }
-                      >
-                        {formatRR(periodNetRR)}
-                      </span>
-                    </motion.p>
-                  )}
-                </AnimatePresence>
-              </div>
+            <div
+              aria-hidden="true"
+              className="absolute -translate-x-1/2 rounded-full pointer-events-none -top-24 left-1/2 h-48 w-[70%] bg-green-500/10 blur-3xl"
+            />
 
-              <div
-                role="group"
-                aria-label="Chart timeframe filter"
-                className="inline-flex items-center gap-1 p-1 bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg self-start md:self-auto"
-              >
-                {TIMEFRAMES.map((tf) => {
-                  const isActive = timeframe === tf;
-                  return (
-                    <button
-                      key={tf}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setTimeframe(tf)}
-                      className={`relative px-3 py-1.5 text-xs font-medium font-mono rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/60 ${
-                        isActive
-                          ? 'text-green-500'
-                          : 'text-gray-400 hover:text-white hover:bg-[#1a1a1a]'
+            <div className="relative">
+              <AnimatePresence mode="wait">
+                {chartData.length > 0 && (
+                  <motion.p
+                    key={`meta-${timeframe}`}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                    className="mb-5 font-mono text-[11px] uppercase tracking-[0.18em] text-gray-500"
+                  >
+                    Cumulative RR &middot; {chartData[0].formattedDate} &ndash;{' '}
+                    {chartData[chartData.length - 1].formattedDate}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+
+              <div className="flex flex-col gap-6 mb-6 lg:flex-row lg:items-start lg:justify-between">
+                <motion.div
+                  key={`stats-${timeframe}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+                  className="flex flex-wrap items-end gap-x-10 gap-y-4"
+                >
+                  <div>
+                    <p className="text-4xl font-bold leading-none tracking-tight text-white sm:text-5xl tabular-nums">
+                      {chartData.length}
+                    </p>
+                    <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
+                      Trades
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      className={`text-4xl sm:text-5xl font-bold leading-none tracking-tight tabular-nums ${
+                        periodNetRR >= 0 ? 'text-green-400' : 'text-red-500'
                       }`}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="activeTimeframePill"
-                          transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                          className="absolute inset-0 bg-[#141414] border border-green-500/40 rounded-md"
-                        />
-                      )}
-                      <span className="relative z-10">{tf}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={timeframe}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-                className="w-full h-[280px] sm:h-[320px]"
-              >
-                {chartData.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center">
-                    <p className="text-sm text-gray-400">
-                      No trades recorded in this timeframe.
+                      {formatRR(periodNetRR)}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setTimeframe('All')}
-                      className="mt-3 px-4 py-2 text-xs font-medium text-green-500 bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg hover:border-green-500/40 transition-colors cursor-pointer"
-                    >
-                      View All Time
-                    </button>
+                    <p className="mt-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
+                      <span>Net RR</span>
+                      {deltaVsPrev !== null ? (
+                        <span className="inline-flex items-center gap-1 text-white">
+                          <span className={deltaVsPrev >= 0 ? 'text-green-500' : 'text-red-500'}>
+                            {deltaVsPrev >= 0 ? '↑' : '↓'}
+                          </span>
+                          {Math.abs(deltaVsPrev).toFixed(1)}RR vs prev
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-white">
+                          <span className="text-green-500">↑</span>
+                          {periodWinRate}% win rate
+                        </span>
+                      )}
+                    </p>
                   </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={chartData}
-                      margin={{ top: 12, right: 20, left: -8, bottom: 8 }}
-                    >
-                      <XAxis
-                        dataKey="formattedDate"
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fill: '#9ca3af', fontSize: 12 }}
-                        minTickGap={36}
-                        padding={{ left: 16, right: 16 }}
-                        dy={10}
-                      />
-                      <YAxis
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fill: '#9ca3af', fontSize: 12 }}
-                        tickFormatter={(value: number) =>
-                          value > 0 ? `+${value}R` : `${value}R`
-                        }
-                        width={56}
-                      />
-                      <Tooltip
-                        content={<ChartTooltip />}
-                        cursor={{ stroke: '#2a2a2a', strokeWidth: 1 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="cumulativeRR"
-                        stroke="#22c55e"
-                        strokeWidth={2.5}
-                        isAnimationActive={true}
-                        animationDuration={550}
-                        animationEasing="ease-out"
-                        dot={{
-                          r: 3.5,
-                          fill: '#22c55e',
-                          stroke: '#141414',
-                          strokeWidth: 2,
-                        }}
-                        activeDot={{
-                          r: 5.5,
-                          fill: '#22c55e',
-                          stroke: '#0a0a0a',
-                          strokeWidth: 2,
-                        }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                </motion.div>
+
+                <div
+                  role="group"
+                  aria-label="Chart timeframe filter"
+                  className="flex flex-wrap self-start gap-2 lg:self-auto"
+                >
+                  {TIMEFRAMES.map((tf) => {
+                    const isActive = timeframe === tf;
+                    return (
+                      <button
+                        key={tf}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => setTimeframe(tf)}
+                        className={`relative px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] rounded-full border-2 transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/60 ${
+                          isActive
+                            ? 'border-transparent text-white'
+                            : 'border-[#3a3a3a] text-gray-300 hover:border-gray-500 hover:text-white'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="activeTimeframePill"
+                            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                            className="absolute inset-0 rounded-full border-2 border-green-500 bg-green-500/15 shadow-[0_0_22px_-4px_rgba(34,197,94,0.6)]"
+                          />
+                        )}
+                        <span className="relative z-10">{tf}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={timeframe}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                  className="w-full h-[300px] sm:h-[360px] [&_.recharts-area-curve]:[filter:drop-shadow(0_0_7px_rgba(34,197,94,0.45))]"
+                >
+                  {chartData.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-center">
+                      <p className="text-sm text-gray-400">
+                        No trades recorded in this timeframe.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setTimeframe('All')}
+                        className="mt-3 px-4 py-2 text-xs font-medium text-green-500 bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg hover:border-green-500/40 transition-colors cursor-pointer"
+                      >
+                        View All Time
+                      </button>
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart
+                        data={chartData}
+                        margin={{ top: 16, right: 84, left: 8, bottom: 4 }}
+                      >
+                        <defs>
+                          <linearGradient id="rrAreaFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#22c55e" stopOpacity={0.38} />
+                            <stop offset="100%" stopColor="#22c55e" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <XAxis
+                          dataKey="idx"
+                          type="number"
+                          domain={[0, Math.max(chartData.length - 1, 1)]}
+                          ticks={xTicks}
+                          interval={0}
+                          tickFormatter={(v: number) => formatShortDate(chartData[v]?.rawDate)}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: '#8a8a8a', fontSize: 12, fontWeight: 600 }}
+                          padding={{ left: 8, right: 8 }}
+                          dy={12}
+                        />
+                        <YAxis hide domain={['dataMin - 1', 'dataMax + 1']} />
+                        <ReferenceLine y={0} stroke="#333333" strokeDasharray="3 6" />
+                        <Tooltip
+                          content={<ChartTooltip />}
+                          cursor={{
+                            stroke: 'rgba(34,197,94,0.4)',
+                            strokeWidth: 1,
+                            strokeDasharray: '4 4',
+                          }}
+                        />
+                        {prevCount > 0 && (
+                          <Line
+                            dataKey="prevRR"
+                            type="monotone"
+                            stroke="#5c5c5c"
+                            strokeWidth={2.5}
+                            strokeDasharray="1 7"
+                            strokeLinecap="round"
+                            dot={false}
+                            activeDot={false}
+                            isAnimationActive={false}
+                            label={pillLabel(Math.min(prevCount, chartData.length) - 1, 'PREV', true)}
+                          />
+                        )}
+                        <Area
+                          dataKey="cumulativeRR"
+                          type="monotone"
+                          baseValue="dataMin"
+                          stroke="#22c55e"
+                          strokeWidth={3.5}
+                          fill="url(#rrAreaFill)"
+                          isAnimationActive={true}
+                          animationDuration={700}
+                          animationEasing="ease-out"
+                          dot={renderDot}
+                          activeDot={{
+                            r: 7,
+                            fill: '#22c55e',
+                            stroke: '#141414',
+                            strokeWidth: 3,
+                          }}
+                        />
+                        {/* NOW লেবেল: Area-এর অ্যানিমেশনের উপর নির্ভর না করে আলাদা অদৃশ্য লাইনে */}
+                        <Line
+                          dataKey="cumulativeRR"
+                          type="monotone"
+                          stroke="none"
+                          dot={false}
+                          activeDot={false}
+                          isAnimationActive={false}
+                          legendType="none"
+                          tooltipType="none"
+                          label={pillLabel(lastIdx, 'NOW')}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </motion.div>
 
           {/* Table Section */}
