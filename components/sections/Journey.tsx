@@ -1,8 +1,26 @@
 import React from 'react';
-import { Rocket, Trophy, BookOpen, Lightbulb, Star, Baby, Briefcase, GraduationCap } from 'lucide-react';
+import { Rocket, Trophy, BookOpen, Lightbulb, Star, Baby, Briefcase, GraduationCap, TrendingUp, ShieldCheck } from 'lucide-react';
 
 const Journey: React.FC = () => {
   const milestones = [
+    {
+      year: '2026',
+      title: 'Prop Firm Passed',
+      subtitle: 'Achievement',
+      description: 'Successfully passed a prop firm challenge through disciplined risk management.',
+      icon: <ShieldCheck size={20} />,
+      color: 'text-fuchsia-400',
+      gradient: 'from-fuchsia-500 to-pink-500',
+    },
+    {
+      year: '2026',
+      title: 'Forex Trader',
+      subtitle: 'Growth',
+      description: 'Started learning forex trading at the beginning of 2026 and became a profitable trader.',
+      icon: <TrendingUp size={20} />,
+      color: 'text-teal-400',
+      gradient: 'from-teal-500 to-emerald-500',
+    },
     {
       year: '2026',
       title: 'Innovation & AI',
