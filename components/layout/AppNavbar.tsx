@@ -27,7 +27,7 @@ const AppNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
   const navLinks = [
     { label: 'Home',      href: '#home',      icon: <Home size={18} />,      isSpecial: false },
     { label: 'Projects',  href: '#projects',  icon: <Briefcase size={18} />, isSpecial: false },
-    { label: 'Assistant', href: '/assistant', icon: <Sparkles size={18} />,  isSpecial: true },
+    { label: 'Trades', href: '/trades', icon: <Sparkles size={18} />,  isSpecial: true },
     { label: 'About',     href: '#about',     icon: <User size={18} />,      isSpecial: false },
     { label: 'Contact',   href: '#contact',   icon: <Mail size={18} />,      isSpecial: false },
   ];
