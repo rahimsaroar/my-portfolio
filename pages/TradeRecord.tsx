@@ -1,15 +1,11 @@
-import React, { useMemo, useState } from 'react';
+// pages/TradeRecord.tsx — Glass / Navy redesign (রেফারেন্স স্ক্রিনশটের মতো)
+// • রিচার্টস সরিয়ে নিজস্ব SVG গ্রাফ: মসৃণ নীল লাইন, ড্যাশড গ্রিড, সাদা-রিং ডট, glass tooltip
+// • কার্ডের নিচে নীল আলোর halo (arc), glass segmented control, বড় সংখ্যা + muted unit
+// • ডেটা/লজিক (useTrades, timeframe, filter, stats, table) আগের মতোই — শুধু ডিজাইন বদলেছে
+// ⚠️ সব CSS এই ফাইলের ভেতরের <style>-এ (`trx-` prefix) — অন্য পেজে প্রভাব ফেলবে না, Tailwind-এর উপরও নির্ভর করে না।
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
-import {
-  Area,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { useTrades } from '../hooks/useTrades';
 
 export type TradeDirection = 'Buy' | 'Sell';
@@ -36,864 +32,738 @@ interface ChartPoint {
   idx: number;
   rawDate: string;
   formattedDate: string;
+  shortDate: string;
   pair: string;
   tradeRR: number;
   cumulativeRR: number;
   isWin: boolean;
-  prevRR?: number;
 }
 
-const TIMEFRAMES: Timeframe[] = ['1D', '7D', '30D', '1Y', 'All'];
-const TITLE_WORDS = ['Verified', 'Trade', 'Record'];
-const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
+/* রেফারেন্সের লেবেলের মতো: 24h / Week / Month … */
+const TIMEFRAMES: { value: Timeframe; label: string }[] = [
+  { value: '1D',  label: '24h' },
+  { value: '7D',  label: 'Week' },
+  { value: '30D', label: 'Month' },
+  { value: '1Y',  label: 'Year' },
+  { value: 'All', label: 'All' },
+];
+const TIMEFRAME_DAYS: Record<Exclude<Timeframe, 'All'>, number> = { '1D': 1, '7D': 7, '30D': 30, '1Y': 365 };
+const EASE = [0.16, 1, 0.3, 1] as const;
 
-const pageContainerVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.35, when: 'beforeChildren', staggerChildren: 0.08 },
-  },
-};
+/* ⚠️ নিজের আসল লিংক এখানে বসাও */
+const EXNESS_URL = 'https://one.exnessonelink.com/a/lf1vnth4dm';
+const TELEGRAM_URL = 'https://t.me/rahim_saroar';
 
-const headerWrapperVariants: Variants = {
-  hidden: { opacity: 0, y: -12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: EASE_OUT_EXPO },
-  },
-};
-
-const titleContainerVariants: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08 } },
-};
-
-const titleWordVariants: Variants = {
-  hidden: { opacity: 0, y: 16, filter: 'blur(6px)' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.5, ease: EASE_OUT_EXPO },
-  },
-};
-
-const subtitleVariants: Variants = {
-  hidden: { opacity: 0, y: 8 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.45, delay: 0.25, ease: EASE_OUT_EXPO },
-  },
-};
-
-const statsGridVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.45, staggerChildren: 0.08, ease: EASE_OUT_EXPO },
-  },
-};
-
-const statCardVariants: Variants = {
-  hidden: { opacity: 0, y: 14, scale: 0.98 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.42, ease: EASE_OUT_EXPO },
-  },
-};
-
-const sectionVariants: Variants = {
+const rise: Variants = {
   hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: EASE_OUT_EXPO },
-  },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
+};
+const page: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.3, when: 'beforeChildren', staggerChildren: 0.09 } },
 };
 
-const TIMEFRAME_DAYS: Record<Exclude<Timeframe, 'All'>, number> = {
-  '1D': 1,
-  '7D': 7,
-  '30D': 30,
-  '1Y': 365,
-};
+/* ───────────────────────── helpers ───────────────────────── */
+const parseTradeDate = (d: string) => new Date(`${d}T00:00:00`);
 
-function parseTradeDate(dateStr: string): Date {
-  return new Date(`${dateStr}T00:00:00`);
+function formatFullDate(d: string): string {
+  const p = parseTradeDate(d);
+  return Number.isNaN(p.getTime()) ? d : p.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 }
-
-function formatFullDate(dateStr: string): string {
-  const parsed = parseTradeDate(dateStr);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return parsed.toLocaleDateString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-  });
+function formatShortDate(d?: string): string {
+  if (!d) return '';
+  const p = parseTradeDate(d);
+  return Number.isNaN(p.getTime()) ? d : p.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+const fmtNum = (v: number) => Math.abs(v).toFixed(1);
+const fmtRR = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${fmtNum(v)}RR`;
 
-function formatRR(value: number): string {
-  const formatted = Math.abs(value).toFixed(1);
-  if (value > 0) return `+${formatted}RR`;
-  if (value < 0) return `-${formatted}RR`;
-  return '0.0RR';
-}
-
-function formatShortDate(dateStr?: string): string {
-  if (!dateStr) return '';
-  const parsed = parseTradeDate(dateStr);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return parsed
-    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    .toUpperCase();
-}
-
-const EndPill: React.FC<{ x: number; y: number; text: string; muted?: boolean }> = ({
-  x,
-  y,
-  text,
-  muted,
-}) => (
-  <g transform={`translate(${x + 14}, ${y})`} opacity={0}>
-    <animate attributeName="opacity" from="0" to="1" begin="0.6s" dur="0.4s" fill="freeze" />
-    <rect
-      x={0}
-      y={-11}
-      width={56}
-      height={22}
-      rx={11}
-      fill={muted ? 'rgba(255,255,255,0.03)' : 'rgba(34,197,94,0.14)'}
-      stroke={muted ? '#6b6b6b' : '#22c55e'}
-      strokeWidth={1.5}
-      strokeDasharray={muted ? '3 3' : undefined}
-    />
-    <text
-      x={28}
-      y={3.5}
-      textAnchor="middle"
-      fontSize={10}
-      fontWeight={600}
-      letterSpacing="0.08em"
-      fill="#ffffff"
-    >
-      {text}
-    </text>
-  </g>
-);
-
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{ payload: ChartPoint }>;
-}
-
-const ChartTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
-  if (!active || !payload || payload.length === 0) {
-    return null;
+/* Monotone cubic (Fritsch–Carlson) — overshoot ছাড়া মসৃণ বাঁকা লাইন */
+function smoothPath(pts: { x: number; y: number }[]): string {
+  const n = pts.length;
+  if (n === 0) return '';
+  if (n === 1) return `M${pts[0].x},${pts[0].y}`;
+  if (n === 2) return `M${pts[0].x},${pts[0].y}L${pts[1].x},${pts[1].y}`;
+  const dx: number[] = [], m: number[] = [], t: number[] = new Array(n);
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1].x - pts[i].x || 1e-6;
+    m[i] = (pts[i + 1].y - pts[i].y) / dx[i];
   }
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], s = a * a + b * b;
+    if (s > 9) { const k = 3 / Math.sqrt(s); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+  }
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${pts[i].x + h},${pts[i].y + t[i] * h} ${pts[i + 1].x - h},${pts[i + 1].y - t[i + 1] * h} ${pts[i + 1].x},${pts[i + 1].y}`;
+  }
+  return d;
+}
 
-  const point = payload[0].payload;
-  const isPositiveTrade = point.tradeRR >= 0;
-  const isPositiveCumulative = point.cumulativeRR >= 0;
+function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setW(el.clientWidth);
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w] as const;
+}
 
-  return (
-    <div className="bg-[#0a0a0a]/95 border border-green-500/30 rounded-xl px-4 py-3 shadow-[0_12px_40px_-12px_rgba(34,197,94,0.35)]">
-      <div className="flex items-center justify-between gap-4 text-xs text-gray-400 mb-1.5">
-        <span className="font-mono tabular-nums">{point.formattedDate}</span>
-        <span className="font-medium text-white">{point.pair}</span>
-      </div>
-      <div className="flex items-baseline justify-between gap-6">
-        <span className="text-xs text-gray-400">Cumulative RR</span>
-        <span
-          className={`text-sm font-semibold font-mono tabular-nums ${
-            isPositiveCumulative ? 'text-green-500' : 'text-red-500'
-          }`}
-        >
-          {formatRR(point.cumulativeRR)}
-        </span>
-      </div>
-      <div className="flex items-baseline justify-between gap-6 mt-0.5">
-        <span className="text-xs text-gray-400">Trade Result</span>
-        <span
-          className={`text-xs font-medium font-mono tabular-nums ${
-            isPositiveTrade ? 'text-green-500' : 'text-red-500'
-          }`}
-        >
-          {formatRR(point.tradeRR)}
-        </span>
-      </div>
-    </div>
-  );
-};
+/* ───────────────────────── Glass chart ───────────────────────── */
+const PAD = { top: 26, right: 6, bottom: 34, left: 6 };
+const GRID_COLS = 7;
+const GRID_ROWS = 3;
 
-const TradingBackground: React.FC = () => {
+const GlassChart: React.FC<{ data: ChartPoint[]; height: number; intro?: boolean }> = ({ data, height, intro = false }) => {
+  const [wrapRef, width] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
+
+  const geo = useMemo(() => {
+    const innerW = Math.max(width - PAD.left - PAD.right, 10);
+    const innerH = height - PAD.top - PAD.bottom;
+    const vals = data.map((d) => d.cumulativeRR);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+    const span = hi - lo;
+    lo -= span * 0.12; hi += span * 0.12;
+    const n = data.length;
+    const pts = data.map((d, i) => ({
+      x: PAD.left + (n === 1 ? innerW / 2 : (i / (n - 1)) * innerW),
+      y: PAD.top + (1 - (d.cumulativeRR - lo) / (hi - lo)) * innerH,
+    }));
+    const ticks = Array.from(new Set(
+      Array.from({ length: Math.min(4, n) }, (_, i) => Math.round((i * (n - 1)) / Math.max(Math.min(4, n) - 1, 1)))
+    ));
+    return { innerW, innerH, pts, ticks, path: smoothPath(pts) };
+  }, [data, width, height]);
+
+  const active = hover ?? data.length - 1;          // hover নেই → সর্বশেষ পয়েন্ট (রেফারেন্সের মতো সবসময় একটা tooltip দেখা যায়)
+  const ap = geo.pts[active];
+  const ad = data[active];
+
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    let best = 0, bd = Infinity;
+    geo.pts.forEach((p, i) => { const dd = Math.abs(p.x - x); if (dd < bd) { bd = dd; best = i; } });
+    setHover(best);
+  };
+
+  // tooltip: পয়েন্টের নিচে (caret উপরে); পয়েন্ট নিচের দিকে থাকলে উপরে
+  const TW = 150, TH = 84, GAP = 16;
+  const below = ap ? ap.y < PAD.top + geo.innerH * 0.55 : true;
+  const tx = ap ? Math.min(Math.max(ap.x - TW / 2, 4), Math.max(width - TW - 4, 4)) : 0;
+  const ty = ap ? (below ? ap.y + GAP : ap.y - GAP - TH) : 0;
+  const caretX = ap ? Math.min(Math.max(ap.x - tx, 20), TW - 20) : TW / 2;
+  const up = ad && ad.tradeRR >= 0;
+
   return (
     <div
-      aria-hidden="true"
-      className="fixed inset-0 -z-10 overflow-hidden bg-[#0a0a0a] pointer-events-none select-none"
+      ref={wrapRef}
+      className="trx-chart"
+      style={{ height }}
+      onPointerMove={onMove}
+      onPointerDown={onMove}
+      onPointerLeave={() => setHover(null)}
     >
-      {/* Slowly panning trading chart grid (seamless 48px tile shift) */}
-      <motion.div
-        animate={{ x: [0, -48], y: [0, -48] }}
-        transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
-        className="absolute -inset-[96px] bg-[linear-gradient(to_right,rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.045)_1px,transparent_1px)] bg-[size:48px_48px]"
-      />
+      {width > 0 && ap && ad && (
+        <>
+          <svg width={width} height={height} role="img" aria-label="Cumulative RR chart" className="trx-svg">
+            <defs>
+              <linearGradient id="trxLine" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#2c6df0" />
+                <stop offset="1" stopColor="#4a90ff" />
+              </linearGradient>
+              <filter id="trxGlow" x="-5%" y="-30%" width="110%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="b" />
+                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
 
-      {/* Subtle emerald ambient horizon glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_65%_45%_at_50%_0%,rgba(34,197,94,0.075),transparent_70%)]" />
+            {/* ড্যাশড গ্রিড */}
+            {Array.from({ length: GRID_COLS }, (_, i) => {
+              const x = PAD.left + ((i + 0.5) / GRID_COLS) * geo.innerW;
+              return <line key={`v${i}`} x1={x} x2={x} y1={PAD.top - 8} y2={PAD.top + geo.innerH} className="trx-grid" />;
+            })}
+            {Array.from({ length: GRID_ROWS }, (_, i) => {
+              const y = PAD.top + ((i + 0.5) / GRID_ROWS) * geo.innerH;
+              return <line key={`h${i}`} x1={PAD.left} x2={width - PAD.right} y1={y} y2={y} className="trx-grid" />;
+            })}
 
-      {/* Abstract primary moving-average / price-action curve */}
-      <motion.svg
-        viewBox="0 0 1600 900"
-        preserveAspectRatio="none"
-        animate={{ x: [0, 80, 0], y: [0, -22, 0] }}
-        transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute inset-y-0 -left-[15%] w-[130%] h-full opacity-90"
-      >
-        <defs>
-          <linearGradient id="tradeLineFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#22c55e" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
-          </linearGradient>
-          <filter id="tradeLineGlow" x="-10%" y="-20%" width="120%" height="140%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
+            {/* baseline */}
+            <line x1={PAD.left} x2={width - PAD.right} y1={PAD.top + geo.innerH + 1} y2={PAD.top + geo.innerH + 1} className="trx-baseline" />
 
-        <path
-          d="M 0 650 C 180 610, 290 670, 440 540 C 590 410, 710 490, 880 390 C 1050 290, 1180 360, 1340 245 C 1445 170, 1525 195, 1600 140 L 1600 900 L 0 900 Z"
-          fill="url(#tradeLineFill)"
-        />
-        <path
-          d="M 0 650 C 180 610, 290 670, 440 540 C 590 410, 710 490, 880 390 C 1050 290, 1180 360, 1340 245 C 1445 170, 1525 195, 1600 140"
-          fill="none"
-          stroke="#22c55e"
-          strokeWidth="2"
-          strokeOpacity="0.10"
-          filter="url(#tradeLineGlow)"
-        />
-      </motion.svg>
+            {/* লাইন + marker: পেজ ওপেনে নিচ থেকে উপরে উঠবে */}
+            <g className={intro ? 'trx-intro-g' : undefined} style={{ transformOrigin: `0px ${PAD.top + geo.innerH}px` }}>
+            <path d={geo.path} fill="none" stroke="url(#trxLine)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" filter="url(#trxGlow)" className="trx-line" />
 
-      {/* Secondary slower moving-average curve */}
-      <motion.svg
-        viewBox="0 0 1600 900"
-        preserveAspectRatio="none"
-        animate={{ x: [0, -70, 0], y: [0, 20, 0] }}
-        transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute inset-y-0 -left-[15%] w-[130%] h-full opacity-80"
-      >
-        <path
-          d="M 0 740 C 220 710, 360 620, 560 640 C 760 660, 910 520, 1100 500 C 1290 480, 1420 385, 1600 330"
-          fill="none"
-          stroke="#22c55e"
-          strokeWidth="1.5"
-          strokeOpacity="0.07"
-          strokeDasharray="6 10"
-        />
-      </motion.svg>
+            {/* active marker: সাদা রিং + নীল কেন্দ্র */}
+            <circle cx={ap.x} cy={ap.y} r={14} fill="rgba(74,144,255,0.22)" />
+            <circle cx={ap.x} cy={ap.y} r={8.5} fill="#fff" />
+            <circle cx={ap.x} cy={ap.y} r={4} fill="#2c6df0" />
+            </g>
 
-      {/* Soft dark vignette so edges dissolve naturally into #0a0a0a */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,transparent_25%,#0a0a0a_95%)]" />
+            {/* x-axis labels */}
+            {geo.ticks.map((ti, k) => {
+              const x = geo.pts[ti].x;
+              const anchor = k === 0 ? 'start' : k === geo.ticks.length - 1 && geo.ticks.length > 1 ? 'end' : 'middle';
+              return (
+                <text key={ti} x={anchor === 'start' ? PAD.left : anchor === 'end' ? width - PAD.right : x}
+                  y={height - 6} textAnchor={anchor} className={intro ? 'trx-xlabel trx-fade-late' : 'trx-xlabel'}>
+                  {data[ti].shortDate}
+                </text>
+              );
+            })}
+          </svg>
+
+          {/* glass tooltip (HTML overlay — লাইনটা ঢেকে দেয়, ঠিক রেফারেন্সের মতো) */}
+          <div className={intro ? 'trx-tip trx-fade-late' : 'trx-tip'} style={{ width: TW, left: tx, top: ty }} data-below={below}>
+            <i className="trx-tip-caret" style={{ left: caretX, [below ? 'top' : 'bottom']: -6 } as React.CSSProperties} />
+            <p className="trx-tip-date">{ad.formattedDate}</p>
+            <p className="trx-tip-val"><span>RR</span> {fmtNum(ad.cumulativeRR)}</p>
+            <p className="trx-tip-delta" data-neg={!up}>
+              {up ? '+' : '−'} {fmtNum(ad.tradeRR)} <span>RR · {ad.pair}</span>
+            </p>
+          </div>
+        </>
+      )}
     </div>
   );
 };
+
+/* ───────────────────────── Page ───────────────────────── */
+/* Back বাটন: পেজ রিলোড ছাড়া সরাসরি হোমে যায় (SPA navigation)।
+   - history.pushState + popstate → react-router / অন্য SPA router সঙ্গে সঙ্গে হোম রেন্ডার করে
+   - Ctrl/⌘/Shift/মিডল-ক্লিক হলে ব্রাউজারের স্বাভাবিক আচরণ (নতুন ট্যাব) থাকে
+   - কোনো কারণে router সাড়া না দিলে (পেজ unmount না হলে) নিরাপদ fallback হিসেবে সাধারণ নেভিগেশন */
+const BackLink: React.FC = () => {
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  const goHome = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+    }
+    window.scrollTo(0, 0);
+    window.setTimeout(() => { if (alive.current) window.location.assign('/'); }, 900);
+  };
+
+  return (
+    <a href="/" onClick={goHome} className="trx-back" aria-label="Back to home">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+      <span>Back</span>
+    </a>
+  );
+};
+
+/* বাটনের ভেতরে কার্সর/টাচ যেখানে, সেখানে glass-glow আলো ফলো করার জন্য */
+const trackGlow = (e: React.PointerEvent<HTMLElement>) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+};
+
+const BTN_SPRING = { type: 'spring', stiffness: 380, damping: 22 } as const;
+
+const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <section className="trx-root">
+    <style dangerouslySetInnerHTML={{ __html: CSS }} />
+    <div className="trx-bg" aria-hidden="true" />
+    <BackLink />
+    {children}
+  </section>
+);
 
 const TradeRecord: React.FC = () => {
   const { trades, stats, loading, error } = useTrades();
   const [timeframe, setTimeframe] = useState<Timeframe>('All');
   const [resultFilter, setResultFilter] = useState<ResultFilter>('All');
+  const [introDone, setIntroDone] = useState(false);   // শুধু প্রথমবার ওপেনে গ্রাফ animation; পরে timeframe বদলালে আর না
 
-  const { chartData, prevTotal, prevCount } = useMemo(() => {
-    const sortedTrades = [...trades].sort(
-      (a, b) => parseTradeDate(a.date).getTime() - parseTradeDate(b.date).getTime()
-    );
+  useEffect(() => {
+    if (loading || error) return;
+    const t = window.setTimeout(() => setIntroDone(true), 2200);
+    return () => window.clearTimeout(t);
+  }, [loading, error]);
 
-    if (sortedTrades.length === 0) {
-      return { chartData: [] as ChartPoint[], prevTotal: null as number | null, prevCount: 0 };
-    }
+  const { chartData, prevTotal } = useMemo(() => {
+    const sorted = [...trades].sort((a, b) => parseTradeDate(a.date).getTime() - parseTradeDate(b.date).getTime());
+    if (sorted.length === 0) return { chartData: [] as ChartPoint[], prevTotal: null as number | null };
 
-    // Timeframe window latest trade date থেকে পিছনে গোনা হয়।
-    const latestTradeTime = parseTradeDate(
-      sortedTrades[sortedTrades.length - 1].date
-    ).getTime();
-
-    const msPerDay = 24 * 60 * 60 * 1000;
-    const timeframeTrades =
+    const latest = parseTradeDate(sorted[sorted.length - 1].date).getTime();
+    const day = 24 * 60 * 60 * 1000;
+    const inWindow =
       timeframe === 'All'
-        ? sortedTrades
-        : sortedTrades.filter((trade) => {
-            const tradeTime = parseTradeDate(trade.date).getTime();
-            const cutoffTime = latestTradeTime - TIMEFRAME_DAYS[timeframe] * msPerDay;
-            return tradeTime >= cutoffTime;
-          });
+        ? sorted
+        : sorted.filter((t) => parseTradeDate(t.date).getTime() >= latest - TIMEFRAME_DAYS[timeframe] * day);
 
-    // আগের সমান সময়ের (previous period) ট্রেড — ডটেড লাইনের জন্য ('All'-এ নেই)
-    let prevCumulative: number[] = [];
+    let prev: number | null = null;
     if (timeframe !== 'All') {
-      const windowMs = TIMEFRAME_DAYS[timeframe] * msPerDay;
-      let run = 0;
-      prevCumulative = sortedTrades
-        .filter((trade) => {
-          const t = parseTradeDate(trade.date).getTime();
-          return t >= latestTradeTime - 2 * windowMs && t < latestTradeTime - windowMs;
-        })
-        .map((trade) => {
-          run = Number((run + trade.rr).toFixed(2));
-          return run;
-        });
+      const w = TIMEFRAME_DAYS[timeframe] * day;
+      const prevTrades = sorted.filter((t) => {
+        const ts = parseTradeDate(t.date).getTime();
+        return ts >= latest - 2 * w && ts < latest - w;
+      });
+      if (prevTrades.length) prev = Number(prevTrades.reduce((s, t) => s + t.rr, 0).toFixed(2));
     }
 
-    let runningTotal = 0;
-    const points: ChartPoint[] = timeframeTrades.map((trade, i) => {
-      runningTotal = Number((runningTotal + trade.rr).toFixed(2));
+    let run = 0;
+    const points: ChartPoint[] = inWindow.map((t, i) => {
+      run = Number((run + t.rr).toFixed(2));
       return {
-        idx: i,
-        rawDate: trade.date,
-        formattedDate: formatFullDate(trade.date),
-        pair: trade.pair,
-        tradeRR: trade.rr,
-        cumulativeRR: runningTotal,
-        isWin: trade.result === 'Win',
-        prevRR: prevCumulative[i],
+        idx: i, rawDate: t.date, formattedDate: formatFullDate(t.date), shortDate: formatShortDate(t.date),
+        pair: t.pair, tradeRR: t.rr, cumulativeRR: run, isWin: t.result === 'Win',
       };
     });
-
-    return {
-      chartData: points,
-      prevTotal: prevCumulative.length > 0 ? prevCumulative[prevCumulative.length - 1] : null,
-      prevCount: prevCumulative.length,
-    };
+    return { chartData: points, prevTotal: prev };
   }, [timeframe, trades]);
 
-  const periodNetRR =
-    chartData.length > 0 ? chartData[chartData.length - 1].cumulativeRR : 0;
-  const periodWinRate =
-    chartData.length > 0
-      ? Math.round((chartData.filter((p) => p.isWin).length / chartData.length) * 100)
-      : 0;
+  const periodNetRR = chartData.length ? chartData[chartData.length - 1].cumulativeRR : 0;
+  const periodWinRate = chartData.length ? Math.round((chartData.filter((p) => p.isWin).length / chartData.length) * 100) : 0;
   const deltaVsPrev = prevTotal !== null ? periodNetRR - prevTotal : null;
 
-  // X-axis-এ ~6টা সমান দূরত্বের তারিখ লেবেল
-  const xTicks = useMemo(() => {
-    const n = chartData.length;
-    if (n <= 1) return [0];
-    const count = Math.min(6, n);
-    return Array.from(
-      new Set(Array.from({ length: count }, (_, i) => Math.round((i * (n - 1)) / (count - 1))))
-    );
-  }, [chartData]);
-
-  // কিছু পয়েন্টে ফাঁপা ডট, শেষ পয়েন্টে ভরাট ডট (রেফারেন্স ডিজাইনের মতো)
-  const dotStep = Math.max(1, Math.floor(chartData.length / 6));
-  const lastIdx = chartData.length - 1;
-  const pillLabel =
-    (targetIdx: number, text: string, muted = false) =>
-    (p: { x?: number | string; y?: number | string; index?: number }) => {
-      const x = Number(p.x);
-      const y = Number(p.y);
-      if (p.index !== targetIdx || Number.isNaN(x) || Number.isNaN(y)) {
-        return <g key={`pill-empty-${p.index}`} />;
-      }
-      return <EndPill key={`pill-${text}`} x={x} y={y} text={text} muted={muted} />;
-    };
-  const renderDot = (props: { cx?: number; cy?: number; index?: number }) => {
-    const { cx, cy, index = 0 } = props;
-    if (cx === undefined || cy === undefined) return <g key={`dot-${index}`} />;
-    if (index === lastIdx) {
-      return (
-        <g key={`dot-${index}`}>
-          <circle cx={cx} cy={cy} r={11} fill="#22c55e" opacity={0.18} />
-          <circle cx={cx} cy={cy} r={6.5} fill="#22c55e" />
-        </g>
-      );
-    }
-    const show = index % dotStep === 0 && lastIdx - index >= Math.ceil(dotStep / 2);
-    if (!show) return <g key={`dot-${index}`} />;
-    return (
-      <circle
-        key={`dot-${index}`}
-        cx={cx}
-        cy={cy}
-        r={4.5}
-        fill="#141414"
-        stroke="#22c55e"
-        strokeWidth={2.5}
-      />
-    );
-  };
-
-  const filteredTableTrades = useMemo(() => {
+  const tableTrades = useMemo(() => {
     const ordered = [...trades].reverse();
-    if (resultFilter === 'All') return ordered;
-    return ordered.filter((trade) => trade.result === resultFilter);
+    return resultFilter === 'All' ? ordered : ordered.filter((t) => t.result === resultFilter);
   }, [resultFilter, trades]);
 
-  const statCards = [
-    {
-      label: 'Total Trades',
-      value: stats.totalTrades.toString(),
-      accentClass: 'text-white',
-    },
-    {
-      label: 'Win Rate',
-      value: stats.winRate,
-      accentClass: 'text-white',
-    },
-    {
-      label: 'Total RR Gained',
-      value: stats.totalRRGained,
-      accentClass: 'text-green-500',
-    },
-  ];
-
+  const bestTrade = useMemo(() => (trades.length ? Math.max(...trades.map((t) => t.rr)) : 0), [trades]);
   const filterOptions: ResultFilter[] = ['All', 'Win', 'Loss'];
 
   if (loading || error) {
     return (
-      <section className="relative flex items-center justify-center min-h-screen px-4 text-white isolate">
-        <TradingBackground />
-        <p className="font-mono text-sm text-neutral-400">
-          {error ? `Trade data load করা যায়নি: ${error}` : 'Loading trades...'}
-        </p>
-      </section>
+      <Shell>
+        <div className="trx-center">
+          <p className="trx-muted">{error ? `Trade data load করা যায়নি: ${error}` : 'Loading trades...'}</p>
+        </div>
+      </Shell>
     );
   }
 
+  const deltaPositive = deltaVsPrev === null ? true : deltaVsPrev >= 0;
+
   return (
     <MotionConfig reducedMotion="user">
-      <section className="relative min-h-screen px-4 text-white isolate py-14 sm:px-6 lg:px-8">
-        <TradingBackground />
+      <Shell>
+        <motion.div variants={page} initial="hidden" animate="visible" className="trx-wrap">
 
-        <motion.div
-          variants={pageContainerVariants}
-          initial="hidden"
-          animate="visible"
-          className="relative z-10 max-w-5xl mx-auto space-y-8 sm:space-y-10"
-        >
           {/* Header */}
-          <motion.header
-            variants={headerWrapperVariants}
-            className="max-w-2xl mx-auto space-y-3 text-center"
-          >
-            <motion.h1
-              aria-label="Verified Trade Record"
-              animate={{
-                textShadow: [
-                  '0 0 14px rgba(255, 255, 255, 0.16), 0 0 28px rgba(34, 197, 94, 0.12)',
-                  '0 0 24px rgba(255, 255, 255, 0.30), 0 0 44px rgba(34, 197, 94, 0.26)',
-                  '0 0 14px rgba(255, 255, 255, 0.16), 0 0 28px rgba(34, 197, 94, 0.12)',
-                ],
-              }}
-              transition={{
-                duration: 3.8,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-white text-balance [text-shadow:0_0_18px_rgba(255,255,255,0.2),0_0_34px_rgba(34,197,94,0.16)]"
-            >
-              <motion.span
-                variants={titleContainerVariants}
-                initial="hidden"
-                animate="visible"
-                aria-hidden="true"
-                className="inline-flex flex-wrap justify-center gap-x-[0.28em]"
-              >
-                {TITLE_WORDS.map((word) => (
-                  <motion.span
-                    key={word}
-                    variants={titleWordVariants}
-                    className="inline-block"
-                  >
-                    {word}
-                  </motion.span>
-                ))}
-              </motion.span>
-            </motion.h1>
-
-            <motion.p
-              variants={subtitleVariants}
-              initial="hidden"
-              animate="visible"
-              className="text-sm leading-relaxed text-gray-400 sm:text-base text-balance"
-            >
-              Transparency is our core value. View every trade we take, verified and tracked.
-            </motion.p>
+          <motion.header variants={rise} className="trx-header">
+            <h1>Verified Trade Record</h1>
+            <p>Transparency is our core value. View every trade we take, verified and tracked.</p>
           </motion.header>
 
-          {/* Stats Section */}
-          <motion.div
-            variants={statsGridVariants}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5"
-          >
-            {statCards.map((stat) => (
-              <motion.div
-                key={stat.label}
-                variants={statCardVariants}
-                whileHover={{ y: -3, scale: 1.015 }}
-                transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                className="bg-[#141414] border border-[#2a2a2a] rounded-xl p-6 transition-colors duration-200 hover:border-green-500/40 hover:shadow-[0_0_24px_-8px_rgba(34,197,94,0.22)]"
-              >
-                <p className="text-sm font-medium text-gray-400">{stat.label}</p>
-                <p
-                  className={`mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight font-mono tabular-nums ${stat.accentClass}`}
-                >
-                  {stat.value}
-                </p>
-              </motion.div>
-            ))}
+          {/* CTA বাটন — hover/touch-এ liquid-glass animation */}
+          <motion.div variants={rise} className="trx-cta">
+            <motion.a
+              href={EXNESS_URL} target="_blank" rel="noopener noreferrer" className="trx-btn trx-btn-primary"
+              onPointerMove={trackGlow} onPointerDown={trackGlow}
+              whileHover={{ y: -4, scale: 1.04 }} whileTap={{ y: 0, scale: 0.94 }} transition={BTN_SPRING}
+            >
+              <span className="trx-btn-in">Trade in Exness</span>
+            </motion.a>
+            <motion.a
+              href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="trx-btn trx-btn-ghost"
+              onPointerMove={trackGlow} onPointerDown={trackGlow}
+              whileHover={{ y: -4, scale: 1.04 }} whileTap={{ y: 0, scale: 0.94 }} transition={BTN_SPRING}
+            >
+              <span className="trx-btn-in">
+                <svg className="trx-plane" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+                Join My Telegram Channel
+              </span>
+            </motion.a>
           </motion.div>
 
-          {/* Chart Section */}
-          <motion.div
-            variants={sectionVariants}
-            className="relative overflow-hidden rounded-[28px] border border-[#2a2a2a] bg-gradient-to-b from-[#181818] to-[#101010] p-5 sm:p-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
-          >
-            <div
-              aria-hidden="true"
-              className="absolute -translate-x-1/2 rounded-full pointer-events-none -top-24 left-1/2 h-48 w-[70%] bg-green-500/10 blur-3xl"
-            />
+          {/* ───── Hero glass card (রেফারেন্স) ───── */}
+          <motion.div variants={rise} className="trx-hero">
+            <div className="trx-halo" aria-hidden="true"><span /></div>
 
-            <div className="relative">
-              <AnimatePresence mode="wait">
-                {chartData.length > 0 && (
-                  <motion.p
-                    key={`meta-${timeframe}`}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                    className="mb-5 font-mono text-[11px] uppercase tracking-[0.18em] text-gray-500"
-                  >
-                    Cumulative RR &middot; {chartData[0].formattedDate} &ndash;{' '}
-                    {chartData[chartData.length - 1].formattedDate}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-
-              <div className="flex flex-col gap-6 mb-6 lg:flex-row lg:items-start lg:justify-between">
-                <motion.div
-                  key={`stats-${timeframe}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
-                  className="flex flex-wrap items-end gap-x-10 gap-y-4"
-                >
-                  <div>
-                    <p className="text-4xl font-bold leading-none tracking-tight text-white sm:text-5xl tabular-nums">
-                      {chartData.length}
-                    </p>
-                    <p className="mt-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
-                      Trades
-                    </p>
-                  </div>
-                  <div>
-                    <p
-                      className={`text-4xl sm:text-5xl font-bold leading-none tracking-tight tabular-nums ${
-                        periodNetRR >= 0 ? 'text-green-400' : 'text-red-500'
-                      }`}
-                    >
-                      {formatRR(periodNetRR)}
-                    </p>
-                    <p className="mt-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
-                      <span>Net RR</span>
-                      {deltaVsPrev !== null ? (
-                        <span className="inline-flex items-center gap-1 text-white">
-                          <span className={deltaVsPrev >= 0 ? 'text-green-500' : 'text-red-500'}>
-                            {deltaVsPrev >= 0 ? '↑' : '↓'}
-                          </span>
-                          {Math.abs(deltaVsPrev).toFixed(1)}RR vs prev
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-white">
-                          <span className="text-green-500">↑</span>
-                          {periodWinRate}% win rate
-                        </span>
-                      )}
-                    </p>
-                  </div>
+            <div className="trx-card">
+              <div className="trx-card-top">
+                <motion.div key={`big-${timeframe}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }} className="trx-big">
+                  <span className="trx-big-num" data-neg={periodNetRR < 0}>
+                    {periodNetRR < 0 ? '−' : ''}{fmtNum(periodNetRR)}
+                  </span>
+                  <span className="trx-big-unit">RR</span>
                 </motion.div>
 
-                <div
-                  role="group"
-                  aria-label="Chart timeframe filter"
-                  className="flex flex-wrap self-start gap-2 lg:self-auto"
-                >
-                  {TIMEFRAMES.map((tf) => {
-                    const isActive = timeframe === tf;
-                    return (
-                      <button
-                        key={tf}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setTimeframe(tf)}
-                        className={`relative px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] rounded-full border-2 transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/60 ${
-                          isActive
-                            ? 'border-transparent text-white'
-                            : 'border-[#3a3a3a] text-gray-300 hover:border-gray-500 hover:text-white'
-                        }`}
-                      >
-                        {isActive && (
-                          <motion.span
-                            layoutId="activeTimeframePill"
-                            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                            className="absolute inset-0 rounded-full border-2 border-green-500 bg-green-500/15 shadow-[0_0_22px_-4px_rgba(34,197,94,0.6)]"
-                          />
-                        )}
-                        <span className="relative z-10">{tf}</span>
-                      </button>
-                    );
-                  })}
+                <div className="trx-compare">
+                  <p>{deltaVsPrev !== null ? 'Compared to previous period' : 'Win rate this period'}</p>
+                  <p className="trx-compare-val">
+                    {deltaVsPrev !== null ? (
+                      <>
+                        <b data-neg={!deltaPositive}>{deltaPositive ? '+' : '-'}</b>
+                        <em>{fmtNum(deltaVsPrev)}</em>
+                        <span>RR</span>
+                      </>
+                    ) : (
+                      <>
+                        <b>+</b>
+                        <em>{periodWinRate}</em>
+                        <span>%</span>
+                      </>
+                    )}
+                  </p>
                 </div>
               </div>
 
+              {/* glass segmented control */}
+              <div role="group" aria-label="Chart timeframe filter" className="trx-seg" style={{ gridTemplateColumns: `repeat(${TIMEFRAMES.length}, 1fr)` }}>
+                {TIMEFRAMES.map(({ value, label }) => {
+                  const on = timeframe === value;
+                  return (
+                    <button key={value} type="button" aria-pressed={on} onClick={() => setTimeframe(value)} className="trx-seg-btn" data-on={on}>
+                      {on && <motion.span layoutId="trxSegPill" transition={{ duration: 0.25, ease: EASE }} className="trx-seg-pill" />}
+                      <span className="trx-seg-lbl">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* chart */}
               <AnimatePresence mode="wait">
-                <motion.div
-                  key={timeframe}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
-                  className="w-full h-[300px] sm:h-[360px] [&_.recharts-area-curve]:[filter:drop-shadow(0_0_7px_rgba(34,197,94,0.45))]"
-                >
+                <motion.div key={timeframe} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
                   {chartData.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-center">
-                      <p className="text-sm text-gray-400">
-                        No trades recorded in this timeframe.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setTimeframe('All')}
-                        className="mt-3 px-4 py-2 text-xs font-medium text-green-500 bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg hover:border-green-500/40 transition-colors cursor-pointer"
-                      >
-                        View All Time
-                      </button>
+                    <div className="trx-empty">
+                      <p className="trx-muted">No trades recorded in this timeframe.</p>
+                      <button type="button" onClick={() => setTimeframe('All')} className="trx-ghost">View All Time</button>
                     </div>
                   ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart
-                        data={chartData}
-                        margin={{ top: 16, right: 84, left: 8, bottom: 4 }}
-                      >
-                        <defs>
-                          <linearGradient id="rrAreaFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#22c55e" stopOpacity={0.38} />
-                            <stop offset="100%" stopColor="#22c55e" stopOpacity={0.02} />
-                          </linearGradient>
-                        </defs>
-                        <XAxis
-                          dataKey="idx"
-                          type="number"
-                          domain={[0, Math.max(chartData.length - 1, 1)]}
-                          ticks={xTicks}
-                          interval={0}
-                          tickFormatter={(v: number) => formatShortDate(chartData[v]?.rawDate)}
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: '#8a8a8a', fontSize: 12, fontWeight: 600 }}
-                          padding={{ left: 8, right: 8 }}
-                          dy={12}
-                        />
-                        <YAxis hide domain={['dataMin - 1', 'dataMax + 1']} />
-                        <ReferenceLine y={0} stroke="#333333" strokeDasharray="3 6" />
-                        <Tooltip
-                          content={<ChartTooltip />}
-                          cursor={{
-                            stroke: 'rgba(34,197,94,0.4)',
-                            strokeWidth: 1,
-                            strokeDasharray: '4 4',
-                          }}
-                        />
-                        {prevCount > 0 && (
-                          <Line
-                            dataKey="prevRR"
-                            type="monotone"
-                            stroke="#5c5c5c"
-                            strokeWidth={2.5}
-                            strokeDasharray="1 7"
-                            strokeLinecap="round"
-                            dot={false}
-                            activeDot={false}
-                            isAnimationActive={false}
-                            label={pillLabel(Math.min(prevCount, chartData.length) - 1, 'PREV', true)}
-                          />
-                        )}
-                        <Area
-                          dataKey="cumulativeRR"
-                          type="monotone"
-                          baseValue="dataMin"
-                          stroke="#22c55e"
-                          strokeWidth={3.5}
-                          fill="url(#rrAreaFill)"
-                          isAnimationActive={true}
-                          animationDuration={700}
-                          animationEasing="ease-out"
-                          dot={renderDot}
-                          activeDot={{
-                            r: 7,
-                            fill: '#22c55e',
-                            stroke: '#141414',
-                            strokeWidth: 3,
-                          }}
-                        />
-                        {/* NOW লেবেল: Area-এর অ্যানিমেশনের উপর নির্ভর না করে আলাদা অদৃশ্য লাইনে */}
-                        <Line
-                          dataKey="cumulativeRR"
-                          type="monotone"
-                          stroke="none"
-                          dot={false}
-                          activeDot={false}
-                          isAnimationActive={false}
-                          legendType="none"
-                          tooltipType="none"
-                          label={pillLabel(lastIdx, 'NOW')}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
+                    <GlassChart data={chartData} height={300} intro={!introDone} />
                   )}
                 </motion.div>
               </AnimatePresence>
+
+              {/* footer row */}
+              <div className="trx-card-foot">
+                <div>
+                  <p className="trx-muted-sm">Total RR gained</p>
+                  <p className="trx-foot-val">
+                    <span>RR</span> {stats.totalRRGained.replace(/RR/i, '').trim()}
+                    <i aria-hidden="true">↗</i>
+                  </p>
+                </div>
+                <div className="trx-foot-right">
+                  <span className="trx-q" aria-hidden="true">✓</span>
+                  <span>Verified record</span>
+                </div>
+              </div>
             </div>
           </motion.div>
 
-          {/* Table Section */}
-          <motion.div
-            variants={sectionVariants}
-            className="bg-[#141414] border border-[#2a2a2a] rounded-xl overflow-hidden"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#2a2a2a]">
-              <div className="flex items-baseline gap-2.5">
-                <h2 className="text-base font-semibold tracking-tight text-white sm:text-lg">
-                  Trade Log
-                </h2>
-                <span className="font-mono text-xs text-gray-400 tabular-nums">
-                  {filteredTableTrades.length}{' '}
-                  {filteredTableTrades.length === 1 ? 'entry' : 'entries'}
-                </span>
+          {/* ───── Stat tiles ───── */}
+          <motion.div variants={rise} className="trx-stats">
+            {[
+              { label: 'Total Trades', value: stats.totalTrades.toString() },
+              { label: 'Win Rate', value: stats.winRate },
+              { label: 'Best Trade', value: fmtRR(bestTrade) },
+            ].map((s) => (
+              <div key={s.label} className="trx-tile">
+                <p className="trx-muted-sm">{s.label}</p>
+                <p className="trx-tile-val">{s.value}</p>
               </div>
+            ))}
+          </motion.div>
 
-              <div
-                role="group"
-                aria-label="Filter trades by result"
-                className="inline-flex items-center gap-1 p-1 bg-[#0a0a0a] border border-[#2a2a2a] rounded-lg self-start sm:self-auto"
-              >
-                {filterOptions.map((option) => {
-                  const isActive = resultFilter === option;
+          {/* ───── Trade log ───── */}
+          <motion.div variants={rise} className="trx-log">
+            <div className="trx-log-head">
+              <div className="trx-log-title">
+                <h2>Trade Log</h2>
+                <span>{tableTrades.length} {tableTrades.length === 1 ? 'entry' : 'entries'}</span>
+              </div>
+              <div role="group" aria-label="Filter trades by result" className="trx-seg trx-seg-sm" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
+                {filterOptions.map((o) => {
+                  const on = resultFilter === o;
                   return (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setResultFilter(option)}
-                      className={`relative px-3 py-1.5 text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500/60 ${
-                        isActive
-                          ? 'text-white'
-                          : 'text-gray-400 hover:text-white hover:bg-[#1a1a1a]'
-                      }`}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="activeResultFilterPill"
-                          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-                          className="absolute inset-0 bg-[#141414] border border-[#2a2a2a] rounded-md"
-                        />
-                      )}
-                      <span className="relative z-10">
-                        {option === 'All' ? 'All Trades' : `${option}s`}
-                      </span>
+                    <button key={o} type="button" aria-pressed={on} onClick={() => setResultFilter(o)} className="trx-seg-btn" data-on={on}>
+                      {on && <motion.span layoutId="trxFilterPill" transition={{ duration: 0.22, ease: EASE }} className="trx-seg-pill" />}
+                      <span className="trx-seg-lbl">{o === 'All' ? 'All Trades' : `${o}s`}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left border-collapse">
+            <div className="trx-table-wrap">
+              <table>
                 <thead>
-                  <tr className="border-b border-[#2a2a2a] text-xs font-medium text-gray-400">
-                    <th scope="col" className="py-3.5 pl-6 pr-4 font-medium w-14">
-                      #
-                    </th>
-                    <th scope="col" className="py-3.5 px-4 font-medium">
-                      Date
-                    </th>
-                    <th scope="col" className="py-3.5 px-4 font-medium">
-                      Pair
-                    </th>
-                    <th scope="col" className="py-3.5 px-4 font-medium">
-                      Direction
-                    </th>
-                    <th scope="col" className="py-3.5 px-4 font-medium">
-                      Result
-                    </th>
-                    <th
-                      scope="col"
-                      className="py-3.5 pl-4 pr-6 font-medium text-right"
-                    >
-                      RR
-                    </th>
+                  <tr>
+                    <th className="trx-w-id">#</th><th>Date</th><th>Pair</th><th>Direction</th><th>Result</th><th className="trx-r">RR</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2a2a2a]/70 text-sm">
-                  {filteredTableTrades.map((trade) => {
-                    const directionColor =
-                      trade.direction === 'Buy'
-                        ? 'text-green-500'
-                        : 'text-red-500';
-                    const resultColor =
-                      trade.result === 'Win'
-                        ? 'text-green-500'
-                        : 'text-red-500';
-                    const rrColor =
-                      trade.rr >= 0 ? 'text-green-500' : 'text-red-500';
-
-                    return (
-                      <tr
-                        key={trade.id}
-                        className="transition-colors duration-150 hover:bg-[#1a1a1a]"
-                      >
-                        <td className="py-4 pl-6 pr-4 font-mono text-gray-400 tabular-nums">
-                          {trade.id}
-                        </td>
-                        <td className="px-4 py-4 font-mono text-gray-400 tabular-nums whitespace-nowrap">
-                          {formatFullDate(trade.date)}
-                        </td>
-                        <td className="px-4 py-4 font-medium text-white whitespace-nowrap">
-                          {trade.pair}
-                        </td>
-                        <td
-                          className={`py-4 px-4 font-medium whitespace-nowrap ${directionColor}`}
-                        >
-                          {trade.direction}
-                        </td>
-                        <td
-                          className={`py-4 px-4 font-medium whitespace-nowrap ${resultColor}`}
-                        >
-                          {trade.result}
-                        </td>
-                        <td
-                          className={`py-4 pl-4 pr-6 font-semibold font-mono tabular-nums text-right whitespace-nowrap ${rrColor}`}
-                        >
-                          {formatRR(trade.rr)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                <tbody>
+                  {tableTrades.map((t) => (
+                    <tr key={t.id}>
+                      <td className="trx-mono trx-muted">{t.id}</td>
+                      <td className="trx-mono trx-muted nowrap">{formatFullDate(t.date)}</td>
+                      <td className="nowrap trx-strong">{t.pair}</td>
+                      <td className="nowrap" data-tone={t.direction === 'Buy' ? 'up' : 'down'}>{t.direction}</td>
+                      <td className="nowrap" data-tone={t.result === 'Win' ? 'up' : 'down'}>{t.result}</td>
+                      <td className="trx-mono trx-r nowrap trx-strong" data-tone={t.rr >= 0 ? 'up' : 'down'}>{fmtRR(t.rr)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </motion.div>
         </motion.div>
-      </section>
+      </Shell>
     </MotionConfig>
   );
 };
 
 export default TradeRecord;
+
+/* ───────────────────────── Styles ───────────────────────── */
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+.trx-root{
+  --bg:#020a1b; --ink:#eaf1ff; --mute:#7f93b8; --mute2:#5d7298;
+  --blue:#2f7bff; --blue-hi:#5ea0ff; --cyan:#7ad7ff;
+  --up:#4ade9d; --down:#ff6b5e;
+  --line:rgba(120,160,235,.16);
+  position:relative; isolation:isolate; min-height:100vh; overflow-x:clip;
+  padding:56px 16px 80px; color:var(--ink);
+  font-family:'Outfit','Poppins',system-ui,sans-serif;
+}
+.trx-root *{box-sizing:border-box}
+.trx-bg{
+  position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(1000px 520px at 50% -8%, rgba(36,86,190,.28), transparent 65%),
+    linear-gradient(180deg,#030d22 0%, #020a1b 55%, #020816 100%);
+}
+/* ব্যাকগ্রাউন্ড গ্রিড লাইন */
+.trx-bg::before{
+  content:''; position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(120,160,235,.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,160,235,.09) 1px, transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 35%, #000 25%, transparent 100%);
+  mask-image:radial-gradient(ellipse 85% 75% at 50% 35%, #000 25%, transparent 100%);
+}
+.trx-wrap{max-width:880px; margin:0 auto; display:flex; flex-direction:column; gap:28px; position:relative; z-index:1}
+.trx-muted{color:var(--mute)} .trx-muted-sm{color:var(--mute); font-size:14px; margin:0}
+.trx-center{min-height:70vh; display:grid; place-items:center}
+
+/* header */
+.trx-header{text-align:center}
+.trx-header h1{margin:0 auto; width:fit-content; max-width:100%; font-size:clamp(32px,6.4vw,58px); font-weight:800;
+  letter-spacing:-.035em; line-height:1.1;
+  background:linear-gradient(90deg,#ffffff 0%,#d6eaff 22%,#82bfff 50%,#4a95ff 76%,#2f6df0 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 6px 26px rgba(60,130,255,.38))}
+.trx-header p{margin:10px auto 0; max-width:520px; color:var(--mute); font-size:15px; line-height:1.6}
+
+/* back button */
+.trx-back{position:absolute; top:18px; left:16px; z-index:5; display:inline-flex; align-items:center; gap:6px;
+  padding:9px 16px 9px 11px; border-radius:999px; color:#dbe7ff; text-decoration:none;
+  font:500 15px/1 'Outfit','Poppins',sans-serif;
+  background:rgba(8,24,56,.55); border:1px solid rgba(120,165,240,.25);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  animation:trxFade .6s ease both}
+.trx-back:focus-visible,.trx-btn:focus-visible{outline:2px solid var(--blue-hi); outline-offset:2px}
+
+/* CTA buttons — liquid glass hover / touch effects */
+.trx-cta{display:flex; justify-content:center; gap:14px; flex-wrap:wrap}
+.trx-btn{--mx:50%; --my:50%; position:relative; isolation:isolate; overflow:hidden; display:inline-flex; align-items:center; justify-content:center;
+  padding:14px 26px; border-radius:16px; text-decoration:none; cursor:pointer; color:#fff;
+  font:600 16px/1 'Outfit','Poppins',sans-serif; -webkit-tap-highlight-color:transparent; will-change:transform;
+  transition:box-shadow .35s ease, border-color .35s ease, background .35s ease, color .3s ease}
+.trx-btn-in{position:relative; z-index:2; display:inline-flex; align-items:center; justify-content:center; gap:10px}
+.trx-btn-primary{background:linear-gradient(180deg,#2f7bff,#1f5fdc); border:1px solid rgba(150,195,255,.45)}
+.trx-btn-ghost{background:rgba(8,24,56,.55); border:1px solid rgba(120,165,240,.30); color:#dbe7ff;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px)}
+
+/* কার্সর/টাচ ফলো করা আলো */
+.trx-btn::after{content:''; position:absolute; inset:0; z-index:1; border-radius:inherit; pointer-events:none; opacity:0;
+  background:radial-gradient(140px circle at var(--mx) var(--my), rgba(255,255,255,.34), rgba(140,190,255,.14) 45%, transparent 70%);
+  transition:opacity .3s ease}
+/* আলোর রেখা ঝিলিক দিয়ে পার হয়ে যায় */
+.trx-btn::before{content:''; position:absolute; top:-25%; bottom:-25%; left:0; width:45%; z-index:1; pointer-events:none; opacity:0;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+  transform:translateX(-160%) skewX(-18deg)}
+@keyframes trxShine{
+  0%{transform:translateX(-160%) skewX(-18deg); opacity:0}
+  20%{opacity:1}
+  100%{transform:translateX(320%) skewX(-18deg); opacity:0}
+}
+.trx-plane{transition:transform .4s cubic-bezier(.16,1,.3,1)}
+
+/* টাচ + মাউস প্রেস */
+.trx-btn:active::after{opacity:1}
+.trx-btn:active::before{animation:trxShine .8s ease}
+.trx-btn-ghost:active .trx-plane{transform:translate(3px,-3px) rotate(8deg)}
+
+/* শুধু মাউস/ট্র্যাকপ্যাড ডিভাইসে hover (টাচে sticky hover এড়াতে) */
+@media (hover:hover){
+  .trx-btn:hover::after{opacity:1}
+  .trx-btn:hover::before{animation:trxShine .9s ease}
+  .trx-btn-primary:hover{border-color:rgba(190,220,255,.75);
+    box-shadow:0 16px 36px -10px rgba(47,123,255,.9), 0 0 0 1px rgba(170,210,255,.30), inset 0 1px 0 rgba(255,255,255,.38)}
+  .trx-btn-ghost:hover{color:#fff; background:rgba(20,52,112,.68); border-color:rgba(150,195,255,.60);
+    box-shadow:0 16px 36px -12px rgba(50,110,240,.65), inset 0 1px 0 rgba(255,255,255,.20)}
+  .trx-btn-ghost:hover .trx-plane{transform:translate(3px,-3px) rotate(8deg)}
+}
+.trx-btn-primary:active{box-shadow:0 8px 20px -8px rgba(47,123,255,.9), inset 0 1px 0 rgba(255,255,255,.30)}
+.trx-btn-ghost:active{background:rgba(20,52,112,.68); border-color:rgba(150,195,255,.60)}
+
+/* page-open animations */
+@keyframes trxFade{from{opacity:0}to{opacity:1}}
+@keyframes trxRise{from{transform:scaleY(0); opacity:0}to{transform:scaleY(1); opacity:1}}
+.trx-intro-g{transform-box:view-box; animation:trxRise 1.2s cubic-bezier(.16,1,.3,1) .35s both}
+.trx-fade-late{animation:trxFade .6s ease 1.1s both}
+
+/* hero + halo */
+.trx-hero{position:relative; padding-bottom:6px}
+.trx-halo{position:absolute; left:-45%; right:-45%; top:40%; bottom:-340px; overflow:hidden; z-index:0; pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 78%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 78%,transparent 100%)}
+.trx-halo span{position:absolute; left:50%; top:22%; width:84%; aspect-ratio:1; transform:translateX(-50%); border-radius:50%;
+  background:radial-gradient(closest-side, #020a1b 80%, rgba(30,70,170,.6) 93%, transparent 100%);
+  box-shadow:
+    0 -2px 4px rgba(255,255,255,1),
+    0 -10px 22px rgba(205,225,255,.95),
+    0 -30px 60px rgba(110,160,255,.85),
+    0 -80px 150px rgba(50,100,255,.6),
+    inset 0 28px 70px rgba(90,140,255,.45)}
+
+.trx-card{
+  position:relative; z-index:1; overflow:hidden; border-radius:36px; padding:28px 24px 24px;
+  background:
+    radial-gradient(120% 70% at 50% 108%, rgba(70,120,235,.55), rgba(40,80,190,.18) 45%, transparent 70%),
+    linear-gradient(180deg, rgba(18,44,92,.66), rgba(8,22,52,.62));
+  border:1px solid rgba(130,175,255,.20);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 0 40px rgba(60,110,230,.10), 0 40px 90px -30px rgba(0,0,0,.8);
+  -webkit-backdrop-filter:blur(22px) saturate(140%); backdrop-filter:blur(22px) saturate(140%);
+}
+.trx-card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap}
+.trx-big{display:flex; align-items:baseline; gap:10px}
+.trx-big-num{font-size:clamp(44px,9vw,66px); font-weight:400; letter-spacing:-.045em; line-height:1; color:#f4f8ff}
+.trx-big-num[data-neg="true"]{color:#ffb4ab}
+.trx-big-unit{font-size:clamp(24px,5vw,38px); font-weight:400; color:#6f84ad}
+.trx-compare{text-align:right; margin-left:auto}
+.trx-compare p{margin:0; color:var(--mute); font-size:15px}
+.trx-compare-val{margin-top:8px!important; display:flex; justify-content:flex-end; align-items:baseline; gap:6px; font-size:19px}
+.trx-compare-val b{color:var(--blue-hi); font-weight:500}
+.trx-compare-val b[data-neg="true"]{color:var(--down)}
+.trx-compare-val em{font-style:normal; color:#fff; font-weight:500}
+.trx-compare-val span{color:#6f84ad}
+
+/* glass segmented control */
+.trx-seg{display:grid; position:relative; margin-top:26px; padding:5px; gap:2px; border-radius:20px;
+  background:rgba(6,20,48,.45); border:1px solid rgba(110,155,235,.22);
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.02)}
+.trx-seg-btn{position:relative; border:0; background:transparent; cursor:pointer; padding:13px 8px; border-radius:15px;
+  color:#7f93b8; font:500 17px/1 'Outfit','Poppins',sans-serif; transition:color .15s}
+.trx-seg-btn:hover{color:#c6d6f5}
+.trx-seg-btn[data-on="true"]{color:#fff; font-weight:600}
+.trx-seg-btn:focus-visible{outline:2px solid var(--blue-hi); outline-offset:2px}
+.trx-seg-lbl{position:relative; z-index:1}
+.trx-seg-btn .trx-seg-pill{position:absolute; inset:0; z-index:0; border-radius:15px;
+  background:linear-gradient(180deg,#17427f,#102f61); border:1px solid rgba(120,170,255,.32);
+  box-shadow:0 8px 20px -8px rgba(30,90,220,.7), inset 0 1px 0 rgba(255,255,255,.14)}
+.trx-seg-sm{margin-top:0; padding:4px; border-radius:14px}
+.trx-seg-sm .trx-seg-btn{padding:8px 14px; font-size:13px; border-radius:10px}
+.trx-seg-sm .trx-seg-btn .trx-seg-pill{border-radius:10px}
+
+/* chart */
+.trx-chart{position:relative; margin-top:22px; touch-action:pan-y; user-select:none; -webkit-user-select:none}
+.trx-svg{display:block; overflow:visible}
+.trx-grid{stroke:rgba(130,170,240,.16); stroke-width:1; stroke-dasharray:3 7}
+.trx-baseline{stroke:rgba(130,170,240,.22); stroke-width:1}
+.trx-xlabel{fill:#7488ad; font:500 14px 'Outfit','Poppins',sans-serif}
+
+/* glass tooltip */
+.trx-tip{position:absolute; border-radius:20px; padding:13px 15px 12px; pointer-events:none; z-index:3;
+  background:linear-gradient(160deg,#21509a 0%, #153a78 55%, #0f2b5c 100%);
+  border:1px solid rgba(140,185,255,.30);
+  box-shadow:0 18px 36px -12px rgba(10,40,120,.9), inset 0 1px 0 rgba(255,255,255,.18);
+  transition:left .12s ease-out, top .12s ease-out}
+.trx-tip-caret{position:absolute; width:12px; height:12px; transform:translateX(-50%) rotate(45deg);
+  background:#21509a; border-left:1px solid rgba(140,185,255,.30); border-top:1px solid rgba(140,185,255,.30)}
+.trx-tip[data-below="false"] .trx-tip-caret{background:#0f2b5c; border:0; border-right:1px solid rgba(140,185,255,.30); border-bottom:1px solid rgba(140,185,255,.30)}
+.trx-tip p{margin:0}
+.trx-tip-date{color:var(--cyan); font-size:15px; font-weight:500}
+.trx-tip-val{margin-top:10px!important; font-size:23px; letter-spacing:-.03em; color:#fff; line-height:1}
+.trx-tip-val span{color:#8fa6d4; font-size:17px; margin-right:2px}
+.trx-tip-delta{margin-top:8px!important; font-size:14px; color:#6fb0ff}
+.trx-tip-delta[data-neg="true"]{color:#ff8f84}
+.trx-tip-delta span{color:#8fa6d4; font-size:12px}
+
+.trx-empty{height:300px; display:grid; place-content:center; justify-items:center; gap:12px}
+.trx-ghost{cursor:pointer; padding:8px 16px; border-radius:12px; color:var(--blue-hi); background:rgba(8,24,56,.6); border:1px solid var(--line); font:500 13px 'Outfit',sans-serif}
+
+/* card footer */
+.trx-card-foot{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-top:18px; padding-top:6px}
+.trx-foot-val{margin:4px 0 0; font-size:27px; letter-spacing:-.04em; color:#f1f6ff; display:flex; align-items:baseline; gap:6px}
+.trx-foot-val span{color:#7f93b8}
+.trx-foot-val i{font-style:normal; color:var(--blue); font-size:18px; margin-left:4px}
+.trx-foot-right{display:flex; align-items:center; gap:10px; color:#f1f6ff; font-size:15px; font-weight:600; padding-bottom:4px}
+.trx-q{display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:rgba(160,185,230,.35); color:#0b1d42; font-weight:700; font-size:16px}
+
+/* stat tiles */
+.trx-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.trx-tile{border-radius:24px; padding:18px 18px 20px;
+  background:linear-gradient(180deg, rgba(16,40,86,.55), rgba(8,22,52,.5));
+  border:1px solid rgba(120,165,240,.16); box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.trx-tile-val{margin:8px 0 0; font-size:clamp(22px,4.4vw,32px); letter-spacing:-.03em; font-weight:500; color:#f2f7ff}
+
+/* trade log */
+.trx-log{border-radius:28px; overflow:hidden;
+  background:linear-gradient(180deg, rgba(14,36,78,.55), rgba(7,20,48,.55));
+  border:1px solid rgba(120,165,240,.16); box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.trx-log-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:16px 20px; border-bottom:1px solid var(--line)}
+.trx-log-title{display:flex; align-items:baseline; gap:10px}
+.trx-log-title h2{margin:0; font-size:18px; font-weight:600}
+.trx-log-title span{color:var(--mute); font-size:13px}
+.trx-table-wrap{overflow-x:auto}
+.trx-log table{width:100%; min-width:620px; border-collapse:collapse; text-align:left; font-size:14px}
+.trx-log th{padding:13px 16px; color:var(--mute); font-weight:500; font-size:13px; border-bottom:1px solid var(--line)}
+.trx-log td{padding:15px 16px; border-bottom:1px solid rgba(120,165,240,.08)}
+.trx-log th:first-child,.trx-log td:first-child{padding-left:22px} .trx-log th:last-child,.trx-log td:last-child{padding-right:22px}
+.trx-log tbody tr{transition:background .15s} .trx-log tbody tr:hover{background:rgba(70,120,230,.08)}
+.trx-w-id{width:56px} .trx-r{text-align:right} .nowrap{white-space:nowrap}
+.trx-mono{font-variant-numeric:tabular-nums; font-feature-settings:'tnum'}
+.trx-strong{color:#f1f6ff; font-weight:500}
+[data-tone="up"]{color:var(--up)} [data-tone="down"]{color:var(--down)}
+
+@media (max-width:640px){
+  .trx-root{padding:36px 12px 64px}
+  .trx-card{border-radius:30px; padding:22px 16px 18px}
+  .trx-compare{margin-left:0; text-align:left}
+  .trx-compare-val{justify-content:flex-start}
+  .trx-seg-btn{font-size:14px; padding:11px 2px}
+  .trx-stats{grid-template-columns:1fr}
+  .trx-back{top:12px; left:12px}
+  .trx-cta{flex-direction:column}
+  .trx-btn{width:100%}
+  .trx-halo{left:-70%; right:-70%; top:46%}
+  .trx-halo span{width:92%}
+}
+@media (prefers-reduced-motion:reduce){ .trx-tip{transition:none} .trx-intro-g,.trx-fade-late,.trx-back{animation:none} .trx-btn::before,.trx-btn:hover::before,.trx-btn:active::before{animation:none!important} .trx-plane{transition:none} }
+`;
