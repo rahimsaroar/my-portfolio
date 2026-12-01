@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "trades": "python scripts/update_trades.py",
+    "trades:push": "python scripts/update_trades.py --push"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
@@ -23,7 +25,7 @@
     "cloudinary": "^2.10.0",
     "clsx": "^2.1.1",
     "firebase": "^12.17.1",
-    "framer-motion": "^12.42.2",
+    "framer-motion": "^12.43.0",
     "lightweight-charts": "^4.2.2",
     "lucide-react": "^0.263.1",
     "motion": "^12.38.0",
@@ -33,6 +35,7 @@
     "react-hot-toast": "^2.6.0",
     "react-router": "6.22.3",
     "react-router-dom": "^6.22.3",
+    "recharts": "^3.11.3",
     "tailwind-merge": "^3.6.0",
     "three": "^0.185.1"
   },

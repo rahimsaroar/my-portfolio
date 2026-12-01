@@ -72,6 +72,7 @@ const RedirectPage = lazy(() => import('./pages/RedirectPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const SupportPage = lazy(() => import('./pages/SupportPage')); // [cite: 14, 15]
 const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions')); // [cite: 14, 16]
+const TradeRecord = lazy(() => import('./pages/TradeRecord'));
 
 // ============================================================
 // Suspense fallbacks
@@ -550,14 +551,21 @@ const AppContent: React.FC = () => {
           <ErrorBoundary level="page">
             <Suspense fallback={<PageFallback />}><SupportPage /></Suspense>
           </ErrorBoundary>
-        } /> // 
+        } />
 
         {/* Terms and Conditions Route */}
         <Route path="/terms" element={
           <ErrorBoundary level="page">
             <Suspense fallback={<PageFallback />}><TermsAndConditions /></Suspense>
           </ErrorBoundary>
-        } /> //
+        } />
+
+        {/* Verified Trade Record Route */}
+        <Route path="/trades" element={
+          <ErrorBoundary level="page">
+            <Suspense fallback={<PageFallback />}><TradeRecord /></Suspense>
+          </ErrorBoundary>
+        } />
 
       </Routes>
     </main>

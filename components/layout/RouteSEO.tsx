@@ -25,6 +25,10 @@ const PAGES: Record<string, PageSEO> = {
     title: 'Bolto AI Assistant' + SUFFIX,
     description: 'Talk to Bolto, the AI voice assistant built by Rahim Saroar Mishu.',
   },
+  '/trades': {
+    title: 'Verified Trade Record' + SUFFIX,
+    description: 'Transparent trading performance record of Rahim Saroar Mishu - win rate, cumulative RR chart and full trade log.',
+  },
   '/support': {
     title: 'Support' + SUFFIX,
     description: 'Support and contact page for the portfolio of Rahim Saroar Mishu.',

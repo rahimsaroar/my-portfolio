@@ -42,6 +42,7 @@ export default {
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
         signature: ['Great Vibes', 'cursive'],
+        mono: ['JetBrains Mono', 'monospace'],
         bengali: ['Hind Siliguri', 'sans-serif'],
       },
     },
