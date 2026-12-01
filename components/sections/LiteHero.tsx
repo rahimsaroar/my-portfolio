@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Coffee, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom'; 
 import '../layout/lite-theme.css';
 
 /* ── ⚙️ সহজে বদলানোর জন্য একজায়গায় ── */
@@ -146,20 +147,15 @@ const LiteHero: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap items-center mt-6 gap-x-5 gap-y-3">
-            <a
-              href="#projects"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="flex h-[46px] items-center rounded-full pl-5 pr-1.5 text-[14px] font-semibold lm-btn lm-press"
-            >
-              <span>View Projects</span>
-              <span className="ml-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-white/20">
-                <ArrowRight size={16} />
-              </span>
-            </a>
-
+            <Link
+  to="/trades"
+  className="flex h-[46px] items-center rounded-full pl-5 pr-1.5 text-[14px] font-semibold lm-btn lm-press"
+>
+  <span>View Results</span>
+  <span className="ml-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-white/20">
+    <ArrowRight size={16} />
+  </span>
+</Link>
             <a
               href="https://www.buymeacoffee.com/rahimsaroar"
               target="_blank"
