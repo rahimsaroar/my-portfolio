@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
 import { useTrades } from '../hooks/useTrades';
+import Footer from '../components/layout/Footer';   // মূল ওয়েবসাইটের ফুটার (default export না হলে: import { Footer } from ...)
 
 export type TradeDirection = 'Buy' | 'Sell';
 export type TradeResult = 'Win' | 'Loss';
@@ -49,6 +50,10 @@ const TIMEFRAMES: { value: Timeframe; label: string }[] = [
 ];
 const TIMEFRAME_DAYS: Record<Exclude<Timeframe, 'All'>, number> = { '1D': 1, '7D': 7, '30D': 30, '1Y': 365 };
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+/* Trade Log: প্রথমে সর্বশেষ ২০টা, "More" চাপলে প্রতিবার আরও ১০টা */
+const INITIAL_VISIBLE = 20;
+const LOAD_STEP = 10;
 
 /* ⚠️ নিজের আসল লিংক এখানে বসাও */
 const EXNESS_URL = 'https://one.exnessonelink.com/a/lf1vnth4dm';
@@ -283,12 +288,16 @@ const trackGlow = (e: React.PointerEvent<HTMLElement>) => {
 const BTN_SPRING = { type: 'spring', stiffness: 380, damping: 22 } as const;
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <section className="trx-root">
-    <style dangerouslySetInnerHTML={{ __html: CSS }} />
-    <div className="trx-bg" aria-hidden="true" />
-    <BackLink />
-    {children}
-  </section>
+  <>
+    <section className="trx-root">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <div className="trx-bg" aria-hidden="true" />
+      <BackLink />
+      {children}
+    </section>
+    {/* পেজের সবার শেষে মূল সাইটের ফুটার */}
+    <Footer />
+  </>
 );
 
 const TradeRecord: React.FC = () => {
@@ -296,6 +305,7 @@ const TradeRecord: React.FC = () => {
   const [timeframe, setTimeframe] = useState<Timeframe>('All');
   const [resultFilter, setResultFilter] = useState<ResultFilter>('All');
   const [introDone, setIntroDone] = useState(false);   // শুধু প্রথমবার ওপেনে গ্রাফ animation; পরে timeframe বদলালে আর না
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);   // Trade Log-এ এখন কয়টা দেখাচ্ছে
 
   useEffect(() => {
     if (loading || error) return;
@@ -343,6 +353,10 @@ const TradeRecord: React.FC = () => {
     const ordered = [...trades].reverse();
     return resultFilter === 'All' ? ordered : ordered.filter((t) => t.result === resultFilter);
   }, [resultFilter, trades]);
+
+  // tableTrades নতুন (সর্বশেষ) ট্রেড আগে সাজানো — তাই শুরু থেকে কেটে নিলেই "লাস্ট N টা" পাওয়া যায়
+  const visibleTrades = useMemo(() => tableTrades.slice(0, visibleCount), [tableTrades, visibleCount]);
+  const remaining = Math.max(tableTrades.length - visibleTrades.length, 0);
 
   const bestTrade = useMemo(() => (trades.length ? Math.max(...trades.map((t) => t.rr)) : 0), [trades]);
   const filterOptions: ResultFilter[] = ['All', 'Win', 'Loss'];
@@ -496,7 +510,7 @@ const TradeRecord: React.FC = () => {
                 {filterOptions.map((o) => {
                   const on = resultFilter === o;
                   return (
-                    <button key={o} type="button" aria-pressed={on} onClick={() => setResultFilter(o)} className="trx-seg-btn" data-on={on}>
+                    <button key={o} type="button" aria-pressed={on} onClick={() => { setResultFilter(o); setVisibleCount(INITIAL_VISIBLE); }} className="trx-seg-btn" data-on={on}>
                       {on && <motion.span layoutId="trxFilterPill" transition={{ duration: 0.22, ease: EASE }} className="trx-seg-pill" />}
                       <span className="trx-seg-lbl">{o === 'All' ? 'All Trades' : `${o}s`}</span>
                     </button>
@@ -513,7 +527,7 @@ const TradeRecord: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {tableTrades.map((t) => (
+                  {visibleTrades.map((t) => (
                     <tr key={t.id}>
                       <td className="trx-mono trx-muted">{t.id}</td>
                       <td className="trx-mono trx-muted nowrap">{formatFullDate(t.date)}</td>
@@ -526,6 +540,19 @@ const TradeRecord: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* More: না চাপলে শুধু সর্বশেষ ২০টা; চাপলে আরও ১০টা — সব শেষ হলে বাটন চলে যায় */}
+            {tableTrades.length > INITIAL_VISIBLE && (
+              <div className="trx-more-wrap">
+                <span className="trx-more-count">Showing {visibleTrades.length} of {tableTrades.length}</span>
+                {remaining > 0 && (
+                  <button type="button" className="trx-more" onClick={() => setVisibleCount((c) => c + LOAD_STEP)}>
+                    More
+                    <span className="trx-more-n">+{Math.min(LOAD_STEP, remaining)}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       </Shell>
@@ -748,6 +775,19 @@ const CSS = `
 .trx-log td{padding:15px 16px; border-bottom:1px solid rgba(120,165,240,.08)}
 .trx-log th:first-child,.trx-log td:first-child{padding-left:22px} .trx-log th:last-child,.trx-log td:last-child{padding-right:22px}
 .trx-log tbody tr{transition:background .15s} .trx-log tbody tr:hover{background:rgba(70,120,230,.08)}
+/* More বাটন + নতুন row-এর fade-in */
+.trx-log tbody tr{animation:trxFade .35s ease both}
+.trx-more-wrap{display:flex; flex-direction:column; align-items:center; gap:12px; padding:18px 16px 20px; border-top:1px solid var(--line)}
+.trx-more-count{color:var(--mute); font-size:13px}
+.trx-more{display:inline-flex; align-items:center; gap:10px; cursor:pointer; padding:12px 28px; border-radius:14px; color:#dbe7ff;
+  font:600 15px/1 'Outfit','Poppins',sans-serif; background:rgba(8,24,56,.6); border:1px solid rgba(120,165,240,.30);
+  -webkit-tap-highlight-color:transparent; transition:background .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s ease}
+.trx-more-n{padding:3px 8px; border-radius:999px; font-size:12px; font-weight:600; color:var(--blue-hi); background:rgba(47,123,255,.16)}
+.trx-more:focus-visible{outline:2px solid var(--blue-hi); outline-offset:2px}
+.trx-more:active{transform:scale(.96); background:rgba(20,52,112,.68); border-color:rgba(150,195,255,.60)}
+@media (hover:hover){
+  .trx-more:hover{color:#fff; background:rgba(20,52,112,.68); border-color:rgba(150,195,255,.60); box-shadow:0 12px 28px -12px rgba(50,110,240,.65)}
+}
 .trx-w-id{width:56px} .trx-r{text-align:right} .nowrap{white-space:nowrap}
 .trx-mono{font-variant-numeric:tabular-nums; font-feature-settings:'tnum'}
 .trx-strong{color:#f1f6ff; font-weight:500}
@@ -778,5 +818,5 @@ const CSS = `
   }
   .trx-chart{transform:translateZ(0)}
 }
-@media (prefers-reduced-motion:reduce){ .trx-tip{transition:none} .trx-intro-g,.trx-fade-late,.trx-back{animation:none} .trx-btn::before,.trx-btn:hover::before,.trx-btn:active::before{animation:none!important} .trx-plane{transition:none} }
+@media (prefers-reduced-motion:reduce){ .trx-tip{transition:none} .trx-intro-g,.trx-fade-late,.trx-back{animation:none} .trx-btn::before,.trx-btn:hover::before,.trx-btn:active::before{animation:none!important} .trx-plane{transition:none} .trx-log tbody tr{animation:none} .trx-more{transition:none} }
 `;
