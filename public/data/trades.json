@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T09:50:10",
+  "updatedAt": "2026-12-02T07:53:50",
   "trades": [
     {
       "id": 1,
@@ -656,6 +656,54 @@
       "direction": "Buy",
       "result": "Win",
       "rr": 2.68
+    },
+    {
+      "id": 83,
+      "date": "2026-12-01",
+      "pair": "USD/CHF",
+      "direction": "Buy",
+      "result": "Loss",
+      "rr": -0.01
+    },
+    {
+      "id": 84,
+      "date": "2026-12-01",
+      "pair": "USO/ILC",
+      "direction": "Sell",
+      "result": "Loss",
+      "rr": -4.08
+    },
+    {
+      "id": 85,
+      "date": "2026-12-01",
+      "pair": "USO/ILC",
+      "direction": "Sell",
+      "result": "Loss",
+      "rr": -1.66
+    },
+    {
+      "id": 86,
+      "date": "2026-12-01",
+      "pair": "XAU/USD",
+      "direction": "Buy",
+      "result": "Win",
+      "rr": 19.68
+    },
+    {
+      "id": 87,
+      "date": "2026-12-01",
+      "pair": "XAU/USD",
+      "direction": "Buy",
+      "result": "Win",
+      "rr": 5.92
+    },
+    {
+      "id": 88,
+      "date": "2026-12-01",
+      "pair": "XAU/USD",
+      "direction": "Sell",
+      "result": "Win",
+      "rr": 1.09
     }
   ]
 }
