@@ -214,14 +214,25 @@ const ChessVideo: React.FC<{ videoId: string }> = ({ videoId }) => {
 };
 
 // ---------------------------------------------------------
-// 📍 GPS Tracker card: reel-style (9:16) looping video + HUD effects
+// 📍 GPS Tracker card: compact looping video (মোবাইলে 4:5, md+ এ 1:1) + HUD effects
 // ---------------------------------------------------------
 // ভিডিওটা public ফোল্ডারে রাখো, যেমন: public/gps-tracker.mp4
 const GPS_VIDEO_SRC = '/gps-tracker.mp4'; // তোমার ট্রেডিং ভিডিওর ফাইলের নাম দাও
 const FUNDING_PIPS_CODE = 'YOUR_REFERRAL_CODE'; // এখানে তোমার রেফারেল কোড
 const FUNDING_PIPS_URL = 'https://fundingpips.com'; // রেফারেল লিংক থাকলে সেটাই দাও
 
+// ২য়, ৩য়, ৪র্থ কার্ডের ভিডিও (প্রজেক্টের ক্রমানুযায়ী)। ভিডিও public ফোল্ডারে রাখো।
+// badge = ভিডিওর উপরে বাঁ দিকের লেখা, tag = নিচে ডান দিকের ছোট লেখা
+// src ফাঁকা ('') রাখলে ওই কার্ডে আগের ছবিটাই থাকবে
+const OTHER_CARD_VIDEOS = [
+  { src: '/brand.mp4', badge: 'Live Demo', tag: 'AI' },
+  { src: '/3.mp4', badge: 'Live Demo', tag: 'AI' },
+  { src: '/project-4.mp4', badge: 'Live Demo', tag: 'FB' },
+];
+
 const isGpsProject = (project: any) =>
+  project.title.includes('GPS') ||
+  project.title.includes('Tracker') ||
   project.title.includes('Funding');
 
 const GPS_STYLES = `
@@ -266,7 +277,14 @@ const GpsTicker: React.FC = () => {
   );
 };
 
-const GpsVideo: React.FC<{ src: string; poster?: string; title: string }> = ({ src, poster, title }) => {
+const GpsVideo: React.FC<{
+  src: string;
+  poster?: string;
+  title: string;
+  badge?: string;
+  tag?: string;
+  showTicker?: boolean;
+}> = ({ src, poster, title, badge = 'Live Demo', tag, showTicker = false }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -279,10 +297,13 @@ const GpsVideo: React.FC<{ src: string; poster?: string; title: string }> = ({ s
     const tryPlay = () => {
       video.play().catch(() => {});
     };
-    tryPlay();
 
-    // স্ক্রিনে দেখা গেলে চলবে, বাইরে গেলে পজ হবে (ব্যাটারি/পারফরম্যান্স বাঁচাতে)
-    if (typeof IntersectionObserver === 'undefined') return;
+    if (typeof IntersectionObserver === 'undefined') {
+      tryPlay();
+      return;
+    }
+
+    // স্ক্রিনে দেখা গেলে চলবে, বাইরে গেলে পজ হবে। ৪টা ভিডিও একসাথে লোড হয় না, ব্যাটারিও বাঁচে
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) tryPlay();
@@ -295,17 +316,16 @@ const GpsVideo: React.FC<{ src: string; poster?: string; title: string }> = ({ s
   }, [src]);
 
   return (
-    <div className="relative w-full aspect-[9/16] overflow-hidden bg-black">
+    <div className="relative w-full aspect-[4/5] md:aspect-square overflow-hidden bg-black">
       {/* Video: sound নেই, controls নেই, অনন্তকাল লুপ হবে। লোড হওয়ার আগে পর্যন্ত আগের ছবিটাই poster হিসেবে থাকবে */}
       <video
         ref={videoRef}
         src={src}
         poster={poster}
-        autoPlay
         loop
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         disablePictureInPicture
         controlsList="nodownload noplaybackrate nofullscreen"
         aria-label={title}
@@ -315,43 +335,43 @@ const GpsVideo: React.FC<{ src: string; poster?: string; title: string }> = ({ s
       {/* Top + bottom shade, যাতে লেখা পরিষ্কার দেখা যায় */}
       <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/55 via-transparent to-black/80" />
 
-      {/* Hover করলে সবুজ গ্রিড ফুটে উঠবে */}
+      {/* Hover করলে নীল গ্রিড ফুটে উঠবে */}
       <div
         className="absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none group-hover:opacity-100"
         style={{
           backgroundImage:
-            'linear-gradient(rgba(34,197,94,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.10) 1px, transparent 1px)',
+            'linear-gradient(rgba(59,130,246,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.10) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
         }}
       />
 
       {/* Scanline যা ওপর থেকে নিচে নামতে থাকে */}
-      <div className="absolute inset-x-0 top-0 pointer-events-none h-1/3 gps-scan bg-gradient-to-b from-transparent via-green-400/15 to-transparent" />
-
-      {/* HUD corner brackets */}
-      <span className="absolute w-5 h-5 border-t-2 border-l-2 pointer-events-none rounded-tl-md top-3 left-3 border-green-400/80" />
-      <span className="absolute w-5 h-5 border-t-2 border-r-2 pointer-events-none rounded-tr-md top-3 right-3 border-green-400/80" />
-      <span className="absolute w-5 h-5 border-b-2 border-l-2 pointer-events-none rounded-bl-md bottom-3 left-3 border-green-400/80" />
-      <span className="absolute w-5 h-5 border-b-2 border-r-2 pointer-events-none rounded-br-md bottom-3 right-3 border-green-400/80" />
+      <div className="absolute inset-x-0 top-0 pointer-events-none h-1/3 gps-scan bg-gradient-to-b from-transparent via-blue-400/15 to-transparent" />
 
       {/* LIVE badge */}
-      <div className="absolute flex items-center gap-2 px-2.5 py-1 font-mono text-[10px] font-bold tracking-widest text-green-300 uppercase border rounded-full pointer-events-none top-5 left-5 bg-black/60 border-green-400/30 backdrop-blur-md">
+      <div className="absolute flex items-center gap-2 px-2.5 py-1 font-mono text-[10px] font-bold tracking-widest text-blue-300 uppercase border rounded-full pointer-events-none top-5 left-5 bg-black/60 border-blue-400/30 backdrop-blur-md">
         <span className="relative flex w-2 h-2">
-          <span className="absolute inline-flex w-full h-full bg-green-400 rounded-full gps-ping" />
-          <span className="relative inline-flex w-2 h-2 bg-green-400 rounded-full" />
+          <span className="absolute inline-flex w-full h-full bg-blue-400 rounded-full gps-ping" />
+          <span className="relative inline-flex w-2 h-2 bg-blue-400 rounded-full" />
         </span>
-        Funded Trader
+        {badge}
       </div>
 
-      {/* Bottom info bar: coordinates + file name */}
-      <div className="absolute flex items-center justify-between gap-2 font-mono text-[10px] text-green-300/90 pointer-events-none bottom-5 left-5 right-5">
-        <span className="px-2 py-1 border rounded-md bg-black/60 border-green-400/20 backdrop-blur-md">
-          <GpsTicker />
-        </span>
-        <span className="px-2 py-1 border rounded-md gps-blink bg-black/60 border-green-400/20 backdrop-blur-md">
-          FP
-        </span>
-      </div>
+      {/* Bottom info bar: coordinates (শুধু GPS কার্ডে) + ছোট ট্যাগ */}
+      {(showTicker || tag) && (
+        <div className="absolute flex items-center justify-between gap-2 font-mono text-[10px] text-blue-300/90 pointer-events-none bottom-5 left-5 right-5">
+          {showTicker && (
+            <span className="px-2 py-1 border rounded-md bg-black/60 border-blue-400/20 backdrop-blur-md">
+              <GpsTicker />
+            </span>
+          )}
+          {tag && (
+            <span className="px-2 py-1 ml-auto border rounded-md gps-blink bg-black/60 border-blue-400/20 backdrop-blur-md">
+              {tag}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -754,22 +774,32 @@ if __name__ == "__main__":
 
         <style>{GPS_STYLES}</style>
         <div className="grid items-start grid-cols-1 gap-6 md:gap-8 md:grid-cols-2 lg:grid-cols-4">
-          {PROJECTS.map((project) => {
+          {PROJECTS.map((project, index) => {
             const isGps = isGpsProject(project);
+            // GPS কার্ড প্রথমে থাকে, তাই বাকিগুলোর ভিডিও index - 1 দিয়ে নেওয়া হয়
+            const other = !isGps ? OTHER_CARD_VIDEOS[index - 1] : undefined;
+            const videoSrc = isGps ? GPS_VIDEO_SRC : other?.src;
 
             return (
               <Tilt3D key={project.id} className="h-full">
                 <div
                   className={`relative flex flex-col h-full overflow-hidden transition-all duration-300 bg-white shadow-sm dark:bg-zinc-950 rounded-2xl group hover:shadow-xl dark:border-zinc-800 ${
-                    isGps
-                      ? 'border border-green-500/20 hover:border-green-400/50 hover:shadow-[0_0_45px_-10px_rgba(34,197,94,0.5)]'
+                    videoSrc
+                      ? 'border border-blue-500/20 hover:border-blue-400/50 hover:shadow-[0_0_45px_-10px_rgba(59,130,246,0.5)]'
                       : ''
                   }`}
                 >
                   <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
 
-                  {isGps ? (
-                    <GpsVideo src={GPS_VIDEO_SRC} poster={project.image} title={project.title} />
+                  {videoSrc ? (
+                    <GpsVideo
+                      src={videoSrc}
+                      poster={project.image}
+                      title={project.title}
+                      badge={isGps ? 'Funded Trader' : other?.badge}
+                      tag={isGps ? 'FP' : other?.tag}
+                      showTicker={isGps}
+                    />
                   ) : (
                     <div className="relative h-40 overflow-hidden md:h-48 bg-slate-200 dark:bg-zinc-900">
                       <img
@@ -795,7 +825,7 @@ if __name__ == "__main__":
                           {/* Copy Code */}
                           <button
                             onClick={copyGpsCode}
-                            className="flex items-center justify-center flex-1 gap-2 px-3 py-2.5 text-sm font-bold text-green-600 transition-all border rounded-xl border-green-500/30 bg-green-500/5 dark:text-green-400 hover:bg-green-500/15 hover:-translate-y-0.5 active:translate-y-0"
+                                                      className="flex items-center justify-center flex-1 gap-2 px-3 py-2.5 text-sm font-bold text-blue-600 transition-all border rounded-xl border-blue-500/30 bg-blue-500/5 dark:text-blue-400 hover:bg-blue-500/15 hover:-translate-y-0.5 active:translate-y-0"
                           >
                             {gpsCopied ? <Check size={16} /> : <Copy size={16} />}
                             {gpsCopied ? 'Copied!' : 'Copy Code'}
@@ -803,7 +833,7 @@ if __name__ == "__main__":
                           {/* Open */}
                           <button
                                                         onClick={() => window.open(FUNDING_PIPS_URL, '_blank', 'noopener,noreferrer')}
-                            className="flex items-center justify-center flex-1 gap-2 px-3 py-2.5 text-sm font-bold text-black transition-all bg-green-500 rounded-xl shadow-[0_8px_20px_-8px_rgba(34,197,94,0.7)] hover:bg-green-400 hover:-translate-y-0.5 active:translate-y-0"
+                                                      className="flex items-center justify-center flex-1 gap-2 px-3 py-2.5 text-sm font-bold text-white transition-all bg-blue-500 rounded-xl shadow-[0_8px_20px_-8px_rgba(59,130,246,0.7)] hover:bg-blue-400 hover:-translate-y-0.5 active:translate-y-0"
                           >
                              <ExternalLink size={16} />
                             Open
