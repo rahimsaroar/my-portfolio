@@ -3,6 +3,216 @@ import { PROJECTS } from '../../constants';
 import { ChevronRight, X, Copy, Check, Terminal, Play, Eye, ExternalLink } from 'lucide-react';
 import Tilt3D from '../ui/Tilt3D';
 
+// ---------------------------------------------------------
+// ♟️ Chess section helpers (YouTube IFrame API + royal styles)
+// ---------------------------------------------------------
+declare global {
+  interface Window {
+    YT: any;
+    onYouTubeIframeAPIReady: () => void;
+  }
+}
+
+let ytApiPromise: Promise<any> | null = null;
+
+const loadYouTubeApi = (): Promise<any> => {
+  if (typeof window === 'undefined') return Promise.reject();
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise((resolve) => {
+    const previous = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      previous?.();
+      resolve(window.YT);
+    };
+    if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+  });
+  return ytApiPromise;
+};
+
+const CHESS_STYLES = `
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap');
+
+.chess-royal { font-family: 'Cinzel', 'Playfair Display', Georgia, 'Times New Roman', serif; }
+.chess-glyph {
+  font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Apple Symbols', 'DejaVu Sans', serif;
+  font-variant-emoji: text;
+}
+.chess-gold-text {
+  background-image: linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #92400e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.chess-silver-text {
+  background-image: linear-gradient(180deg, #f8fafc 0%, #a7f3d0 55%, #3f6b2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+@keyframes chessFloat {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50%      { transform: translateY(-14px) rotate(calc(var(--r, 0deg) + 2deg)); }
+}
+@keyframes chessPulse {
+  0%, 100% { opacity: .45; transform: scale(1); }
+  50%      { opacity: .9;  transform: scale(1.06); }
+}
+@keyframes chessDrift {
+  0%   { transform: translateY(0);      opacity: 0; }
+  20%  { opacity: .28; }
+  80%  { opacity: .28; }
+  100% { transform: translateY(-130px); opacity: 0; }
+}
+.chess-float      { animation: chessFloat 7s ease-in-out infinite; }
+.chess-float-slow { animation: chessFloat 10s ease-in-out infinite; }
+.chess-pulse      { animation: chessPulse 2.4s ease-in-out infinite; }
+.chess-drift      { animation: chessDrift 9s ease-in infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .chess-float, .chess-float-slow, .chess-pulse, .chess-drift { animation: none; }
+}
+`;
+
+// ---------------------------------------------------------
+// 🎬 Clean looping video: no YouTube play button, no controls,
+// no flicker. A cover hides the player until it is really playing.
+// ---------------------------------------------------------
+const ChessVideo: React.FC<{ videoId: string }> = ({ videoId }) => {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let player: any = null;
+    let loopTimer: number | undefined;
+    let revealTimer: number | undefined;
+    let mount: HTMLDivElement | null = null;
+    let cancelled = false;
+
+    // API লোড না হলেও ৮ সেকেন্ড পর কভার সরে যাবে
+    const fallbackTimer = window.setTimeout(() => setReady(true), 8000);
+
+    loadYouTubeApi()
+      .then((YT) => {
+        if (cancelled || !hostRef.current) return;
+
+        mount = document.createElement('div');
+        hostRef.current.appendChild(mount);
+
+        player = new YT.Player(mount, {
+          videoId,
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            rel: 0,
+            modestbranding: 1,
+            iv_load_policy: 3,
+            cc_load_policy: 0,
+            playsinline: 1,
+            loop: 1,
+            playlist: videoId,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: (e: any) => {
+              e.target.mute();
+              e.target.playVideo();
+            },
+            onStateChange: (e: any) => {
+              if (e.data === YT.PlayerState.PLAYING) {
+                // প্লে শুরু হওয়ার একটু পরে কভার সরবে
+                window.clearTimeout(revealTimer);
+                revealTimer = window.setTimeout(() => setReady(true), 350);
+              }
+              if (e.data === YT.PlayerState.ENDED) {
+                e.target.seekTo(0, true);
+                e.target.playVideo();
+              }
+              // কখনো থেমে গেলে নিজে থেকেই আবার চলবে (পজ বাটন দেখা যাবে না)
+              if (e.data === YT.PlayerState.PAUSED) {
+                e.target.playVideo();
+              }
+            },
+          },
+        });
+
+        // ভিডিও শেষ হওয়ার একটু আগেই শুরুতে ফিরে যাবে, তাই end-screen কখনো আসে না
+        loopTimer = window.setInterval(() => {
+          try {
+            const duration = player?.getDuration?.();
+            const current = player?.getCurrentTime?.();
+            if (duration && current && duration - current < 0.5) {
+              player.seekTo(0, true);
+            }
+          } catch {
+            /* ignore */
+          }
+        }, 250);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallbackTimer);
+      window.clearTimeout(revealTimer);
+      window.clearInterval(loopTimer);
+      try {
+        player?.destroy?.();
+      } catch {
+        /* ignore */
+      }
+      if (mount && mount.parentNode) mount.parentNode.removeChild(mount);
+    };
+  }, [videoId]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-black">
+      {/* Player — একটু zoom করা, যাতে উপরের টাইটেল ও নিচের বার ক্রপ হয়ে যায় */}
+      <div
+        ref={hostRef}
+        className="absolute inset-0 pointer-events-none"
+        style={{ transform: 'scale(1.4)', transformOrigin: 'center' }}
+      />
+
+      {/* Click blocker: ভিডিওর উপর কোনো ইন্টারঅ্যাকশনই হবে না */}
+      <div className="absolute inset-0 z-10" />
+
+      {/* Cover: ভিডিও চালু হওয়ার আগে পর্যন্ত চেস-থিমড পোস্টার */}
+      <div
+        className="absolute inset-0 z-20 flex items-center justify-center transition-opacity duration-700 pointer-events-none"
+        style={{
+          opacity: ready ? 0 : 1,
+          background:
+            'radial-gradient(circle at 50% 40%, #2b2a27 0%, #12110f 70%)',
+        }}
+      >
+        <div
+          className="absolute inset-0 opacity-60"
+          style={{
+            background:
+              'repeating-conic-gradient(rgba(255,255,255,0.05) 0% 25%, transparent 0% 50%) 0 0 / 40px 40px',
+          }}
+        />
+        <span className="relative text-7xl chess-glyph chess-gold-text chess-pulse">♚</span>
+      </div>
+
+      {/* Soft vignette */}
+      <div className="absolute inset-0 z-30 pointer-events-none bg-gradient-to-t from-black/35 via-transparent to-black/10" />
+    </div>
+  );
+};
+
 const Projects: React.FC = () => {
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [activeCode, setActiveCode] = useState(""); 
@@ -259,15 +469,16 @@ if __name__ == "__main__":
           </p>
         </div>
 
-        {/* 🌟 PREMIUM FLAGSHIP PROJECT: NOTCH FOR WINDOWS 🌟 */}
+       {/* 🌟 PREMIUM FLAGSHIP PROJECT: CHESS CHALLENGE (ROYAL EDITION) 🌟 */}
+        <style>{CHESS_STYLES}</style>
         <div className="mb-12 md:mb-16" style={{ perspective: '2000px' }}>
           <div 
             ref={flagshipRef}
             onMouseMove={handleMouseMove}
             onMouseEnter={() => setIsFocused(true)}
             onMouseLeave={handleMouseLeave}
-            onClick={() => window.open('https://apple-notch.vercel.app', '_blank')}
-            className="relative flex flex-col md:flex-row items-center overflow-hidden cursor-pointer rounded-3xl bg-[#0A0A0F] border border-white/10 shadow-[0_20px_60px_-15px_rgba(99,102,241,0.2)] group hover:shadow-[0_20px_80px_-15px_rgba(99,102,241,0.4)] hover:border-indigo-500/30"
+            onClick={() => window.open('https://www.chess.com/member/gm_rahim_saroar', '_blank')}
+            className="relative flex flex-col md:flex-row items-center overflow-hidden cursor-pointer rounded-3xl bg-[#12110f] border border-amber-200/10 shadow-[0_20px_60px_-15px_rgba(129,182,76,0.25)] group hover:shadow-[0_20px_80px_-15px_rgba(251,191,36,0.35)] hover:border-amber-400/30"
             style={{
               transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
               transition: isFocused 
@@ -275,74 +486,104 @@ if __name__ == "__main__":
                 : 'transform 0.5s ease-out, box-shadow 0.5s ease, border-color 0.5s ease',
             }}
           >
-            {/* ✨ Spotlight Mouse Glow Effect */}
+            {/* ✨ Spotlight Mouse Glow Effect (gold) */}
             <div
               className="absolute inset-0 z-0 transition-opacity duration-500 pointer-events-none"
               style={{
                 opacity: isFocused ? 1 : 0,
-                background: `radial-gradient(800px circle at ${position.x}px ${position.y}px, rgba(99,102,241,0.12), transparent 40%)`,
+                background: `radial-gradient(800px circle at ${position.x}px ${position.y}px, rgba(251,191,36,0.10), transparent 40%)`,
               }}
             />
 
-            {/* Background ambient glow */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(99,102,241,0.15)_0%,_transparent_50%)] pointer-events-none" />
+            {/* Background ambient glows: gold (top-left) + chess.com green (bottom-right) */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(251,191,36,0.14)_0%,_transparent_50%)] pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_rgba(129,182,76,0.16)_0%,_transparent_55%)] pointer-events-none" />
             <div className="absolute inset-0 transition-opacity duration-700 opacity-0 pointer-events-none bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
+
+            {/* ♟ Floating tiny pieces drifting up in the background */}
+            <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none chess-glyph text-amber-200/40" aria-hidden="true">
+              <span className="absolute text-2xl chess-drift left-[6%] bottom-[8%]" style={{ animationDelay: '0s' }}>♞</span>
+              <span className="absolute text-xl chess-drift left-[34%] bottom-[4%]" style={{ animationDelay: '3s' }}>♜</span>
+              <span className="absolute text-2xl chess-drift left-[52%] bottom-[10%]" style={{ animationDelay: '6s' }}>♝</span>
+              <span className="absolute text-xl chess-drift left-[90%] bottom-[6%]" style={{ animationDelay: '1.5s' }}>♙</span>
+            </div>
 
             {/* Text Content (Left Side) */}
             <div className="relative z-10 flex flex-col justify-center w-full p-8 md:w-1/2 md:p-12">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 mb-6 text-xs font-bold tracking-wide text-indigo-300 uppercase border w-max rounded-full bg-indigo-500/10 border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.3)]">
-                <span className="relative flex w-2 h-2 mr-1">
-                  <span className="absolute inline-flex w-full h-full bg-indigo-400 rounded-full opacity-75 animate-ping"></span>
-                  <span className="relative inline-flex w-2 h-2 bg-indigo-500 rounded-full"></span>
-                </span>
-                Flagship Product
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 mb-6 text-xs font-bold tracking-[0.2em] text-amber-300 uppercase border w-max rounded-full bg-amber-400/10 border-amber-400/25 shadow-[0_0_15px_rgba(251,191,36,0.25)]">
+                <span className="text-base leading-none chess-glyph">♔</span>
+                Let's Play
               </div>
               
-              <h3 className="mb-4 text-4xl font-extrabold tracking-tight text-white md:text-5xl font-display">
-                Notch <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">for Windows</span>
+              <h3 className="mb-3 text-4xl font-extrabold tracking-wide text-white chess-royal md:text-5xl">
+                Checkmate <span className="chess-gold-text">Challenge</span>
               </h3>
+
+              {/* Royal divider */}
+              <div className="flex items-center gap-3 mb-5 text-amber-400/70" aria-hidden="true">
+                <span className="w-10 h-px bg-gradient-to-r from-transparent to-amber-400/60" />
+                <span className="text-lg tracking-widest chess-glyph">♔ ♕</span>
+                <span className="w-10 h-px bg-gradient-to-l from-transparent to-amber-400/60" />
+              </div>
               
-              <p className="mb-8 text-base leading-relaxed text-white/50 md:text-lg">
-                Bring the elegant Dynamic Island experience to your PC. The first truly seamless, fully functional, and beautifully designed notch for Windows 10 & 11.
+              <p className="mb-8 text-base leading-relaxed text-stone-300/70 md:text-lg">
+                Are you ready for a strategic battle? Challenge me to a game of chess and let's see who rules the board. Connect on Chess.com to play a match!
               </p>
               
               <div className="flex items-center gap-4">
-                <button className="flex items-center gap-2.5 px-7 py-3 text-sm font-semibold text-black transition-transform bg-white rounded-full shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:scale-105 hover:bg-white/90">
-                  <svg viewBox="0 0 384 512" fill="currentColor" className="w-[14px] h-[14px] pb-[1px] text-black">
-                    <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.3 48.6-.8 90.5-90.8 103.1-125.5-44.3-18.9-62.4-59.5-62.2-85.1zM210.1 87c21.8-26.8 31.2-54.6 29.2-86.2-24.3 3.4-53.8 18.6-72.7 44.4-15.6 21-29.2 49-26 84.7 27.6 2.3 50.8-12.7 69.5-42.9z" />
-                  </svg>
-                  Explore Mac Now
+                {/* Chess.com-style 3D green button */}
+                <button className="flex items-center gap-2.5 px-8 py-3.5 text-base font-extrabold text-white transition-all rounded-xl bg-[#81b64c] border-b-[5px] border-[#4e7837] shadow-[0_8px_24px_-6px_rgba(129,182,76,0.55)] hover:bg-[#8fc357] hover:-translate-y-0.5 active:translate-y-[3px] active:border-b-2">
+                  <span className="text-2xl leading-none chess-glyph">♞</span>
+                  Play with me
                 </button>
               </div>
             </div>
 
-            {/* Visual Presentation (Right Side - MacBook Pro Style Notch & Video) */}
-            <div className="relative flex items-center justify-center w-full p-6 md:w-1/2 min-h-[300px]">
-               {/* MacBook Frame Container */}
-               <div className="relative z-10 w-full max-w-[450px] aspect-[16/10] bg-black rounded-t-[24px] overflow-hidden border-[6px] border-[#1a1a1a] border-b-0 shadow-2xl group-hover:shadow-indigo-500/20 transition-shadow">
-                  
-                  {/* The Real Notch (Overlay on top of video) */}
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[34px] w-[160px] bg-black rounded-b-[20px] z-20 flex items-center justify-center">
-                      {/* Camera/sensor indicators */}
-                      <div className="flex gap-3">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[#1a1a1a]"></div>
-                          <div className="w-2 h-2 rounded-full bg-[#0d0d0d] border-[0.5px] border-[#333]"></div>
-                      </div>
-                  </div>
+            {/* Visual Presentation (Right Side - Chess Video) */}
+            <div className="relative flex flex-col items-center justify-center w-full p-6 md:w-1/2 min-h-[320px]">
 
-                  {/* The Screen Content (YouTube Video Autoplay) */}
-                  <div className="relative w-full h-full overflow-hidden bg-black rounded-t-[18px]">
-                     <iframe
-                        src="https://www.youtube.com/embed/e1QTM-IwH7M?autoplay=1&mute=1&loop=1&playlist=e1QTM-IwH7M&controls=0&showinfo=0&rel=0&modestbranding=1&iv_load_policy=3"
-                        className="w-full h-full scale-[1.35] pointer-events-none"
-                        title="Notch Demo"
-                        frameBorder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                     ></iframe>
-                     <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-                  </div>
-               </div>
+              {/* ♟ Chessboard pattern behind the video (fades out at the edges) */}
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: 'repeating-conic-gradient(rgba(255,255,255,0.07) 0% 25%, transparent 0% 50%) 0 0 / 56px 56px',
+                  WebkitMaskImage: 'radial-gradient(circle at 50% 50%, #000 15%, transparent 68%)',
+                  maskImage: 'radial-gradient(circle at 50% 50%, #000 15%, transparent 68%)',
+                }}
+              />
+
+              {/* Golden glow behind the video */}
+              <div className="absolute w-[320px] h-[320px] rounded-full pointer-events-none bg-amber-400/20 blur-[90px]" />
+
+              {/* ♚ King — top right, behind the video */}
+              <span
+                className="absolute z-0 leading-none pointer-events-none select-none chess-glyph chess-gold-text chess-float -top-2 right-0 md:-top-6 md:right-2 text-[9rem] md:text-[13rem] opacity-30"
+                style={{ ['--r' as any]: '8deg', filter: 'drop-shadow(0 0 30px rgba(251,191,36,0.45))' }}
+                aria-hidden="true"
+              >
+                ♚
+              </span>
+
+              {/* ♛ Queen — bottom left, behind the video */}
+              <span
+                className="absolute z-0 leading-none pointer-events-none select-none chess-glyph chess-silver-text chess-float-slow bottom-4 left-0 md:bottom-2 md:left-2 text-[8rem] md:text-[12rem] opacity-30"
+                style={{ ['--r' as any]: '-8deg', filter: 'drop-shadow(0 0 30px rgba(129,182,76,0.45))' }}
+                aria-hidden="true"
+              >
+                ♛
+              </span>
+
+              {/* Video frame */}
+              <div className="relative z-10 w-full max-w-[450px] aspect-[16/10] bg-black rounded-[24px] overflow-hidden border-[6px] border-[#1f1d1a] ring-1 ring-amber-300/30 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8)] group-hover:shadow-[0_20px_60px_-10px_rgba(251,191,36,0.3)] transition-shadow">
+                <div className="relative w-full h-full overflow-hidden bg-black rounded-[18px]">
+                  <ChessVideo videoId="hTV1vk3ggY4" />
+                </div>
+              </div>
+
+              {/* Board coordinates, just for the look */}
+              <div className="relative z-10 mt-3 text-[10px] font-semibold tracking-[0.95em] pl-[0.95em] text-amber-200/30 uppercase select-none" aria-hidden="true">
+                abcdefgh
+              </div>
             </div>
 
           </div>
