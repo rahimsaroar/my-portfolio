@@ -81,7 +81,6 @@ export class PerformanceOptimizer {
     const domains = [
       'https://fonts.googleapis.com',
       'https://fonts.gstatic.com',
-      'https://firebasestorage.googleapis.com',
       'https://cdn.jsdelivr.net'
     ];
 

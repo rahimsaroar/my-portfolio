@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
 import {
   Search, X, Lock, Grid, Play, Video, Sparkles,
   Command, ArrowRight, ArrowLeft, Folder, ChevronLeft, ChevronRight,
@@ -98,116 +97,40 @@ const VaultPage: React.FC = () => {
   };
 
   // ── Core Search & Deep Linking Logic ──
-  const executeSearch = async (searchCode: string, targetFolder?: string | null) => {
+  const executeSearch = (searchCode: string) => {
     timeoutIdsRef.current.forEach(id => clearTimeout(id));
     timeoutIdsRef.current = [];
     
     const lowerQuery = searchCode.toLowerCase().trim();
     setIsLoading(true);
-    setMessage('🔄 Checking Database...');
+    setMessage('🔄 Checking local codes...');
     setCurrentCode(lowerQuery);
 
-    try {
-      const { data, error } = await supabase
-        .from('vault_items')
-        .select('*')
-        .eq('secret_code', lowerQuery);
+    const result = secretCodes[lowerQuery];
+    if (result) {
+      setMessage(result.msg);
+      setSearchParams({ code: lowerQuery }, { replace: true });
 
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        const folderMap = new Map();
-        const directItems: MediaItem[] = [];
-
-        data.forEach((row: any) => {
-          const item: MediaItem = {
-            type: row.type,
-            src: row.src,
-            title: row.title,
-            thumbnail: row.thumbnail || (row.type === 'image' ? row.src : undefined)
-          };
-
-          if (row.folder_name) {
-            if (!folderMap.has(row.folder_name)) {
-              folderMap.set(row.folder_name, {
-                type: 'folder',
-                title: row.folder_name,
-                thumbnail: row.thumbnail || (row.type === 'image' ? row.src : undefined),
-                items: []
-              });
-            }
-            folderMap.get(row.folder_name).items.push(item);
-            if (!folderMap.get(row.folder_name).thumbnail) {
-              folderMap.get(row.folder_name).thumbnail = row.thumbnail || (row.type === 'image' ? row.src : undefined);
-            }
-          } else {
-            directItems.push(item);
-          }
-        });
-
-        const finalItems = [...Array.from(folderMap.values()), ...directItems];
-
-        // 🎯 Deep Linking Folder Selection
-        let initialItems = finalItems;
-        let initialTitle = lowerQuery.toUpperCase();
-        let initialHistory: {items: MediaItem[], title: string}[] = [];
-
-        if (targetFolder && folderMap.has(targetFolder)) {
-            initialHistory = [{ items: finalItems, title: lowerQuery.toUpperCase() }];
-            initialItems = folderMap.get(targetFolder).items;
-            initialTitle = targetFolder;
-        }
-
-        setMessage('📂 Access Granted!');
-        
-        // 🔗 URL Update Immediately
-        if (targetFolder) {
-            setSearchParams({ code: lowerQuery, folder: targetFolder }, { replace: true });
-        } else {
-            setSearchParams({ code: lowerQuery }, { replace: true });
-        }
-
-        const timeoutId1 = setTimeout(() => {
-          setGalleryItems(initialItems);
-          setGalleryTitle(initialTitle);
-          setGalleryHistory(initialHistory);
+      if (result.type === 'gallery' && result.items) {
+        const timeoutId = setTimeout(() => {
+          setGalleryItems(result.items!);
+          setGalleryTitle(lowerQuery.toUpperCase());
           setView('gallery');
           setIsLoading(false);
         }, 800);
-        timeoutIdsRef.current.push(timeoutId1);
-
-      } else {
-        const result = secretCodes[lowerQuery];
-        if (result) {
-          setMessage(result.msg);
-          setSearchParams({ code: lowerQuery }, { replace: true });
-          
-          if (result.type === 'gallery' && result.items) {
-            const timeoutId2 = setTimeout(() => {
-              setGalleryItems(result.items!);
-              setGalleryTitle(lowerQuery.toUpperCase());
-              setView('gallery');
-              setIsLoading(false);
-            }, 800);
-            timeoutIdsRef.current.push(timeoutId2);
-          } else if (result.type === 'media') {
-            const timeoutId3 = setTimeout(() => {
-              setCurrentMedia({ type: result.mediaType!, src: result.src!, title: 'Secret Content' });
-              setView('player');
-              setIsLoading(false);
-            }, 800);
-            timeoutIdsRef.current.push(timeoutId3);
-          }
-        } else {
-          setMessage('❌ Access Denied: Invalid Code');
+        timeoutIdsRef.current.push(timeoutId);
+      } else if (result.type === 'media') {
+        const timeoutId = setTimeout(() => {
+          setCurrentMedia({ type: result.mediaType!, src: result.src!, title: 'Secret Content' });
+          setView('player');
           setIsLoading(false);
-          setSearchParams({});
-        }
+        }, 800);
+        timeoutIdsRef.current.push(timeoutId);
       }
-    } catch (err) {
-      console.error(err);
-      setMessage('❌ Database Error. Check connection.');
+    } else {
+      setMessage('❌ Access Denied: Invalid Code');
       setIsLoading(false);
+      setSearchParams({});
     }
   };
 
@@ -219,11 +142,9 @@ const VaultPage: React.FC = () => {
 
   useEffect(() => {
     const codeParam = searchParams.get('code');
-    const folderParam = searchParams.get('folder');
-
     if (codeParam && view === 'search') {
       setQuery(codeParam);
-      executeSearch(codeParam, folderParam);
+      executeSearch(codeParam);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

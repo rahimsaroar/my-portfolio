@@ -42,8 +42,6 @@ const PAGES: Record<string, PageSEO> = {
     description: 'Terms and conditions for using the portfolio website of Rahim Saroar Mishu.',
   },
   // private / utility pages → never index
-  '/admin': { noindex: true },
-  '/profile': { noindex: true },
   '/vault': { noindex: true },
   '/link': { noindex: true },
 };

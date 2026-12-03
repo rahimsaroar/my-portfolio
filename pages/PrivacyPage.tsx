@@ -44,7 +44,6 @@ const sections = [
     ),
     title: 'Third-Party Services',
     items: [
-      { label: 'Firebase', desc: 'Backend database and secure authentication infrastructure.' },
       { label: 'Vercel', desc: 'Website hosting, deployment, and edge analytics.' },
     ],
   },

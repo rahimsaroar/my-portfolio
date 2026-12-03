@@ -29,8 +29,6 @@ export default defineConfig(({ mode }) => {
               // ✅ react, react-dom, react-router-dom — সব একসাথে!
               // আলাদা করলে "createContext" error আসে
               'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-              // Firebase আলাদা (React-এর সাথে কোনো dependency নেই)
-              'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
             },
           }
         },
@@ -56,10 +54,6 @@ export default defineConfig(({ mode }) => {
           'react',
           'react-dom',
           'react-router-dom',
-          'firebase/app',
-          'firebase/auth',
-          'firebase/firestore',
-          'firebase/storage',
         ],
         // Dev server এ faster cold start
         force: false,

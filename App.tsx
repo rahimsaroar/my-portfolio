@@ -28,7 +28,6 @@ import DynamicTitle from './components/layout/DynamicTitle';
 import RouteSEO from './components/layout/RouteSEO';
 import NetworkStatus from './components/layout/NetworkStatus';
 import FloatingDock from './components/layout/FloatingDock';
-import { AuthProvider } from './context/AuthContext';
 import BoltoAssistant from './pages/BoltoAssistant';
 
 // ============================================================
@@ -64,9 +63,7 @@ const DynamicIsland    = lazy(() => import('./components/layout/DynamicIsland'))
 const WelcomeGreeting  = lazy(() => import('./components/sections/WelcomeGreeting'));
 
 // ── Pages (separate routes — always lazy) ────────────────────
-const UserProfile = lazy(() => import('./pages/UserProfile'));
 const ToolsPage   = lazy(() => import('./pages/ToolsPage'));
-const AdminPage   = lazy(() => import('./pages/AdminPage'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage'));
 const VaultPage   = lazy(() => import('./pages/VaultPage'));
 const RedirectPage = lazy(() => import('./pages/RedirectPage'));
@@ -205,10 +202,6 @@ const AppContent: React.FC = () => {
   }, [isMobileLite]);
 
   const toggleTheme = () => setIsDarkMode(prev => !prev);
-
-  const handleNewFeedback = (data: { name: string; rating: number; label: string }) => {
-    console.log('New Feedback Submitted:', data);
-  };
 
   // ✅ FIXED: Keydown listener with proper cleanup and all dependencies
   useEffect(() => {
@@ -402,7 +395,7 @@ const AppContent: React.FC = () => {
 
                 <ErrorBoundary level="widget">
                   <Suspense fallback={<NullFallback />}>
-                    <FeedbackSlider onSubmit={handleNewFeedback} />
+                    <FeedbackSlider />
                   </Suspense>
                 </ErrorBoundary>
 
@@ -439,16 +432,6 @@ const AppContent: React.FC = () => {
         />
 
         {/* ── Other Pages — সব lazy loaded ── */}
-        <Route path="/admin" element={
-          <ErrorBoundary level="page">
-            <Suspense fallback={<PageFallback />}><AdminPage /></Suspense>
-          </ErrorBoundary>
-        } />
-        <Route path="/profile" element={
-          <ErrorBoundary level="page">
-            <Suspense fallback={<PageFallback />}><UserProfile /></Suspense>
-          </ErrorBoundary>
-        } />
         <Route path="/tools" element={
           <ErrorBoundary level="page">
             <Suspense fallback={<PageFallback />}><ToolsPage /></Suspense>
@@ -517,9 +500,7 @@ const App: React.FC = () => (
     }
   }}>
     <Router>
-      <AuthProvider>
-        <AppContent />
-      </AuthProvider>
+      <AppContent />
     </Router>
   </ErrorBoundary>
 );

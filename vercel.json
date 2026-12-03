@@ -71,7 +71,7 @@
       ]
     },
     {
-      "source": "/(admin|vault|profile|link)",
+      "source": "/(vault|link)",
       "headers": [
         {
           "key": "X-Robots-Tag",

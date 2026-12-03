@@ -6,12 +6,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   X, LayoutGrid, Camera, Wrench, Home, Briefcase,
-  BookOpen, User, Mail, Lock, LogOut, LogIn, ArrowRight,
-  UserCircle, Settings,
+  BookOpen, User, Mail, Lock, ArrowRight,
 } from 'lucide-react';
 import ThemeToggle from '../ui/ThemeToggle';
-import { useAuth } from '../../context/AuthContext';
-import AuthModal from '../modals/AuthModal';
 import { useNavigate } from 'react-router-dom';
 import './lite-theme.css';
 
@@ -23,8 +20,6 @@ interface NavbarProps {
 const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
   const [isOpen, setIsOpen]               = useState(false);
   const [scrolled, setScrolled]           = useState(false);
-  const { user, logout }                  = useAuth();
-  const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const navigate                          = useNavigate();
 
   const navLinks = [
@@ -76,53 +71,7 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-      setIsOpen(false);
-      navigate('/');
-    } catch (err) {
-      console.error('Logout failed', err);
-    }
-  };
-
   const go = (path: string) => { setIsOpen(false); navigate(path); };
-
-  /* ─── User info ─── */
-  const userMetadata = user?.user_metadata;
-  const userDisplayName =
-    (typeof userMetadata?.displayName === 'string' && userMetadata.displayName) ||
-    (typeof userMetadata?.full_name === 'string' && userMetadata.full_name) ||
-    (typeof userMetadata?.name === 'string' && userMetadata.name) ||
-    null;
-  const userAvatar =
-    (typeof userMetadata?.photoURL === 'string' && userMetadata.photoURL) ||
-    (typeof userMetadata?.avatar_url === 'string' && userMetadata.avatar_url) ||
-    (typeof userMetadata?.picture === 'string' && userMetadata.picture) ||
-    null;
-  const userInitial = userDisplayName
-    ? userDisplayName.charAt(0).toUpperCase()
-    : user?.email?.charAt(0)?.toUpperCase() || 'U';
-
-  const renderAvatar = (size = 36) => (
-    <div
-      className="flex-shrink-0 overflow-hidden rounded-full"
-      style={{ width: size, height: size, border: '2px solid var(--lm-orange-2)' }}
-    >
-      {userAvatar ? (
-        <img
-          src={userAvatar}
-          alt={userDisplayName || 'User'}
-          className="object-cover w-full h-full"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-        />
-      ) : (
-        <div className="flex items-center justify-center w-full h-full text-sm font-bold lm-btn">
-          {userInitial}
-        </div>
-      )}
-    </div>
-  );
 
   return (
     <>
@@ -149,16 +98,6 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
           </a>
 
           <div className="flex items-center gap-2">
-            {user && (
-              <button
-                onClick={() => go('/profile')}
-                className="flex items-center lm-press"
-                aria-label="Go to Profile"
-              >
-                {renderAvatar(36)}
-              </button>
-            )}
-
             {/* Grid / close button */}
             <button
               onClick={() => setIsOpen((v) => !v)}
@@ -203,50 +142,6 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
           <div className="flex items-center justify-between px-4 py-3 mb-4 rounded-2xl" style={{ background: 'var(--lm-surface-2)' }}>
             <span className="text-sm font-semibold lm-ink">{isDarkMode ? 'Dark mode' : 'Light mode'}</span>
             <ThemeToggle isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
-          </div>
-
-          {/* Auth */}
-          <div className="mb-4">
-            {user ? (
-              <div className="overflow-hidden rounded-2xl" style={{ background: 'var(--lm-surface-2)' }}>
-                <div className="flex items-center gap-3 p-4">
-                  {renderAvatar(44)}
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold truncate lm-ink">{userDisplayName || 'User'}</div>
-                    <div className="text-xs truncate lm-muted">{user.email}</div>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="flex-shrink-0 p-2 text-red-500 rounded-xl lm-press"
-                    aria-label="Logout"
-                  >
-                    <LogOut size={17} />
-                  </button>
-                </div>
-                <div className="grid grid-cols-2" style={{ borderTop: '1px solid var(--lm-line)' }}>
-                  <button
-                    onClick={() => go('/profile')}
-                    className="flex items-center justify-center gap-2 py-3 text-sm font-semibold lm-accent lm-press"
-                    style={{ borderRight: '1px solid var(--lm-line)' }}
-                  >
-                    <Settings size={15} /> My Profile
-                  </button>
-                  <button
-                    onClick={() => go('/profile')}
-                    className="flex items-center justify-center gap-2 py-3 text-sm font-semibold lm-accent lm-press"
-                  >
-                    <UserCircle size={15} /> Dashboard
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                onClick={() => { setIsOpen(false); setAuthModalOpen(true); }}
-                className="flex items-center justify-center w-full gap-2 py-3.5 font-semibold rounded-2xl lm-btn lm-press"
-              >
-                <LogIn size={18} /> Sign In / Register
-              </button>
-            )}
           </div>
 
           {/* Links */}
@@ -297,10 +192,6 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
           </div>
         </div>
       </div>
-
-      {isAuthModalOpen && (
-        <AuthModal isOpen={isAuthModalOpen} onClose={() => setAuthModalOpen(false)} />
-      )}
     </>
   );
 };

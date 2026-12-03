@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Angry, Frown, Meh, Smile, Star, CheckCircle, X, User, Loader2 } from 'lucide-react';
-import { db } from "../../firebase"; 
-import { collection, addDoc, serverTimestamp } from "firebase/firestore"; 
+import { Angry, Frown, Meh, Smile, Star, CheckCircle, X, User } from 'lucide-react';
 
 // Mood Configuration
 const moodConfig: any = {
@@ -21,7 +19,6 @@ const FeedbackSlider: React.FC<FeedbackSliderProps> = ({ onSubmit }) => {
   const [name, setName] = useState('');
   const [isVisible, setIsVisible] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -45,18 +42,18 @@ const FeedbackSlider: React.FC<FeedbackSliderProps> = ({ onSubmit }) => {
   const level = getLevel(value);
   const currentMood = moodConfig[level];
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!name.trim()) return alert("Please enter your name!");
-    
-    setLoading(true);
 
     try {
-      await addDoc(collection(db, "feedbacks"), {
+      const savedFeedback = JSON.parse(localStorage.getItem('portfolio_feedback') || '[]');
+      savedFeedback.push({
         name: name,
         rating: level,
         ratingText: currentMood.label,
-        createdAt: serverTimestamp(),
+        submittedAt: new Date().toISOString(),
       });
+      localStorage.setItem('portfolio_feedback', JSON.stringify(savedFeedback));
 
       setIsSubmitted(true);
       localStorage.setItem('feedback_submitted', 'true');
@@ -73,10 +70,8 @@ const FeedbackSlider: React.FC<FeedbackSliderProps> = ({ onSubmit }) => {
 
     } catch (error) {
       console.error("Error saving feedback:", error);
-      alert("Something went wrong! Please try again.");
+      alert("Your feedback could not be saved on this device. Please try again.");
     }
-
-    setLoading(false);
   };
 
   if (!isVisible) return null;
@@ -262,9 +257,8 @@ const FeedbackSlider: React.FC<FeedbackSliderProps> = ({ onSubmit }) => {
               type="button" 
               className="flex items-center justify-center gap-2 submit-btn disabled:opacity-70 disabled:cursor-not-allowed" 
               onClick={handleSubmit}
-              disabled={loading}
             >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : "Share Feedback"}
+              Save Feedback
             </button>
           </div>
         ) : (
@@ -277,7 +271,7 @@ const FeedbackSlider: React.FC<FeedbackSliderProps> = ({ onSubmit }) => {
               Thank You!
             </h2>
             <p className="text-lg font-medium text-slate-500 dark:text-slate-400">
-              Your feedback helps us grow.
+              Your feedback has been saved on this device.
             </p>
           </div>
         )}

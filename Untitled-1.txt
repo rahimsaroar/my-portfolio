@@ -8,9 +8,7 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   └── workflows/
 │       └── publish.yml
 ├── api/
-│   ├── load.ts
 │   ├── news.ts
-│   └── save.ts
 ├── assets/
 │   └── images/
 │       ├── facebook_cover.png
@@ -42,7 +40,6 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   ├── Preloader.tsx
 │   │   └── RouteSEO.tsx
 │   ├── modals/
-│   │   ├── AuthModal.tsx
 │   │   ├── ContextMenu.tsx
 │   │   ├── MobilePremiumFeatures.tsx
 │   │   ├── SecretVault.tsx
@@ -93,23 +90,17 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │       ├── ThemeToggle.tsx
 │       ├── Tilt3D.tsx
 │       ├── github-star.tsx
-│       ├── premium-signin-button.tsx
 │       ├── rainbow-button.tsx
 │       └── sunlight-spotlight.tsx
-├── context/
-│   └── AuthContext.tsx
 ├── hooks/
-│   ├── useCloudState.ts
 │   ├── useMobileDetect.ts
 │   ├── usePerformanceOptimizer.ts
 │   └── useTrades.ts
 ├── lib/
 │   ├── PerformanceOptimizer.ts
 │   ├── registerSW.ts
-│   ├── supabase.ts
 │   └── utils.ts
 ├── pages/
-│   ├── AdminPage.tsx
 │   ├── BoltoAssistant.tsx
 │   ├── GalleryPage.tsx
 │   ├── PrivacyPage.tsx
@@ -223,7 +214,6 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 ├── Untitled-1.txt
 ├── bot.py
 ├── constants.tsx
-├── firebase.ts
 ├── global.css
 ├── index.html
 ├── index.tsx

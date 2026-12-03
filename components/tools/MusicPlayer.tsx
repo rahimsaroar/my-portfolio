@@ -4,8 +4,6 @@ import {
   ExternalLink, X, ListMusic, Volume2, VolumeX,
   Shuffle, Repeat, Repeat1, RotateCcw, RotateCw
 } from 'lucide-react';
-import { useCloudStateDebounced } from '../../hooks/useCloudState';
-
 interface MusicPlayerProps {
   isPlaying: boolean;
   togglePlay: () => void;
@@ -26,8 +24,8 @@ type FolderType = 'songs' | 'ghosts' | 'gojol';
 
 type RepeatMode = 'off' | 'all' | 'one';
 
-// 💾 Cloud-persistent state type
-interface CloudMusicState {
+// 💾 Locally persisted player preferences and playback position
+interface MusicPlayerState {
   currentTrackIndex: number;
   volume: number;
   isMuted: boolean;
@@ -37,8 +35,30 @@ interface CloudMusicState {
   savedPosition: number; // YouTube position in seconds — resume এর জন্য
 }
 
+const MUSIC_STATE_KEY = 'rsm_cache_music_player';
+const defaultMusicState: MusicPlayerState = {
+  currentTrackIndex: 0,
+  volume: 70,
+  isMuted: false,
+  shuffleMode: false,
+  repeatMode: 'off',
+  activeFolder: 'songs',
+  savedPosition: 0,
+};
+
+const readMusicState = (): MusicPlayerState => {
+  try {
+    const savedState = localStorage.getItem(MUSIC_STATE_KEY);
+    return savedState
+      ? { ...defaultMusicState, ...JSON.parse(savedState) }
+      : defaultMusicState;
+  } catch {
+    return defaultMusicState;
+  }
+};
+
 const MusicPlayer: React.FC<MusicPlayerProps> = ({ isPlaying, togglePlay }) => {
-  // ── UI-only state (cloud এ save করার দরকার নেই) ──
+  // ── UI-only state (not persisted) ──
   const [isOpen, setIsOpen] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [currentTime, setCurrentTime] = useState("00:00");
@@ -51,40 +71,35 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ isPlaying, togglePlay }) => {
   const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
   const hasResumed = useRef(false); // একবারই resume করার জন্য
 
-  // ☁️ Cloud-persistent state — user ফিরে আসলে এখান থেকে resume হবে
-  const [cloudState, setCloudState, isSynced] = useCloudStateDebounced<CloudMusicState>(
-    'music_player',
-    {
-      currentTrackIndex: 0,
-      volume: 70,
-      isMuted: false,
-      shuffleMode: false,
-      repeatMode: 'off',
-      activeFolder: 'songs',
-      savedPosition: 0,
-    },
-    5000 // ৫ সেকেন্ড debounce — API overuse হবে না
-  );
+  const [musicState, setMusicState] = useState<MusicPlayerState>(readMusicState);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MUSIC_STATE_KEY, JSON.stringify(musicState));
+    } catch (error) {
+      console.error('[MusicPlayer] Could not save player preferences:', error);
+    }
+  }, [musicState]);
 
   // Destructure for clean usage — existing code এ কোনো পরিবর্তন লাগবে না
-  const { currentTrackIndex, volume, isMuted, shuffleMode, repeatMode, activeFolder } = cloudState;
+  const { currentTrackIndex, volume, isMuted, shuffleMode, repeatMode, activeFolder } = musicState;
 
   // Wrapper setters — original code এর মতোই call করা যাবে
   const setCurrentTrackIndex = (index: number | ((prev: number) => number)) => {
-    setCloudState(prev => ({
+    setMusicState(prev => ({
       ...prev,
       currentTrackIndex: typeof index === 'function' ? index(prev.currentTrackIndex) : index,
       savedPosition: 0, // নতুন track এ position reset
     }));
   };
-  const setVolume = (v: number) => setCloudState(prev => ({ ...prev, volume: v }));
+  const setVolume = (v: number) => setMusicState(prev => ({ ...prev, volume: v }));
   const setIsMuted = (m: boolean | ((prev: boolean) => boolean)) =>
-    setCloudState(prev => ({ ...prev, isMuted: typeof m === 'function' ? m(prev.isMuted) : m }));
+    setMusicState(prev => ({ ...prev, isMuted: typeof m === 'function' ? m(prev.isMuted) : m }));
   const setShuffleMode = (s: boolean | ((prev: boolean) => boolean)) =>
-    setCloudState(prev => ({ ...prev, shuffleMode: typeof s === 'function' ? s(prev.shuffleMode) : s }));
+    setMusicState(prev => ({ ...prev, shuffleMode: typeof s === 'function' ? s(prev.shuffleMode) : s }));
   const setRepeatMode = (r: RepeatMode | ((prev: RepeatMode) => RepeatMode)) =>
-    setCloudState(prev => ({ ...prev, repeatMode: typeof r === 'function' ? r(prev.repeatMode) : r }));
-  const setActiveFolder = (f: FolderType) => setCloudState(prev => ({ ...prev, activeFolder: f }));
+    setMusicState(prev => ({ ...prev, repeatMode: typeof r === 'function' ? r(prev.repeatMode) : r }));
+  const setActiveFolder = (f: FolderType) => setMusicState(prev => ({ ...prev, activeFolder: f }));
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -235,19 +250,19 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ isPlaying, togglePlay }) => {
     .map((track, globalIdx) => ({ track, globalIdx }))
     .filter(({ track }) => track.category === activeFolder);
 
-  // 🔁 Cloud sync হলে last saved position এ resume করো (একবারই)
+  // 🔁 Resume the last locally saved position once the player is ready.
   useEffect(() => {
-    if (!isSynced || hasResumed.current) return;
-    if (cloudState.savedPosition > 5 && playerReady && youtubePlayerRef.current) {
+    if (hasResumed.current || !playerReady || !youtubePlayerRef.current) return;
+    if (musicState.savedPosition > 5) {
       try {
-        youtubePlayerRef.current.seekTo(cloudState.savedPosition, true);
-        console.log(`[MusicPlayer] Resumed from ${Math.floor(cloudState.savedPosition)}s`);
+        youtubePlayerRef.current.seekTo(musicState.savedPosition, true);
+        console.log(`[MusicPlayer] Resumed from ${Math.floor(musicState.savedPosition)}s`);
       } catch (e) {
-        // Silent fail
+        console.error('[MusicPlayer] Could not resume saved position:', e);
       }
-      hasResumed.current = true;
     }
-  }, [isSynced, playerReady]);
+    hasResumed.current = true;
+  }, [musicState.savedPosition, playerReady]);
 
   // 🎬 Load YouTube IFrame API
   useEffect(() => {
@@ -417,7 +432,7 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ isPlaying, togglePlay }) => {
       intervalRef.current = setInterval(updateProgress, 100);
     }
 
-    // ⏱️ প্রতি 5 সেকেন্ডে YouTube position cloud এ save করো
+    // ⏱️ Save the YouTube position locally every five seconds.
     let positionSaveInterval: NodeJS.Timeout | null = null;
     if (isPlaying && isYoutube && playerReady) {
       positionSaveInterval = setInterval(() => {
@@ -425,7 +440,7 @@ const MusicPlayer: React.FC<MusicPlayerProps> = ({ isPlaying, togglePlay }) => {
           if (youtubePlayerRef.current) {
             const pos = youtubePlayerRef.current.getCurrentTime();
             if (pos > 0) {
-              setCloudState(prev => ({ ...prev, savedPosition: pos }));
+              setMusicState(prev => ({ ...prev, savedPosition: pos }));
             }
           }
         } catch (_) {}

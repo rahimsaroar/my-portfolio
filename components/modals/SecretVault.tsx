@@ -4,7 +4,6 @@ import {
   ArrowRight, Folder, ArrowLeft, ChevronLeft, ChevronRight,
   Share2, Check // 👈 Added sharing icons
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
 
 interface MediaItem {
   type: 'image' | 'video' | 'folder';
@@ -111,94 +110,39 @@ const SecretVault: React.FC = () => {
     return null;
   };
 
-  const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const lowerQuery = query.toLowerCase().trim();
     setIsLoading(true);
-    setMessage('🔄 Checking Database...');
+    setMessage('🔄 Checking local codes...');
     setCurrentCode(lowerQuery); // Save the code for sharing
 
-    try {
-      const { data, error } = await supabase
-        .from('vault_items')
-        .select('*')
-        .eq('secret_code', lowerQuery);
-
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        const folderMap = new Map();
-        const directItems: MediaItem[] = [];
-
-        data.forEach((row: any) => {
-          const item: MediaItem = {
-            type: row.type,
-            src: row.src,
-            title: row.title,
-            thumbnail: row.thumbnail || (row.type === 'image' ? row.src : undefined)
-          };
-
-          if (row.folder_name) {
-            if (!folderMap.has(row.folder_name)) {
-              folderMap.set(row.folder_name, {
-                type: 'folder',
-                title: row.folder_name,
-                thumbnail: row.thumbnail || (row.type === 'image' ? row.src : undefined),
-                items: []
-              });
-            }
-            folderMap.get(row.folder_name).items.push(item);
-            if (!folderMap.get(row.folder_name).thumbnail) {
-              folderMap.get(row.folder_name).thumbnail = row.thumbnail || (row.type === 'image' ? row.src : undefined);
-            }
-          } else {
-            directItems.push(item);
-          }
-        });
-
-        const finalItems = [...Array.from(folderMap.values()), ...directItems];
-
-        setMessage('📂 Access Granted!');
+    const result = secretCodes[lowerQuery];
+    if (result) {
+      setMessage(result.msg);
+      if (result.type === 'gallery' && result.items) {
         setTimeout(() => {
-          setGalleryItems(finalItems);
+          setGalleryItems(result.items!);
           setGalleryTitle(lowerQuery.toUpperCase());
           setShowGallery(true);
           setIsLoading(false);
         }, 800);
-
-      } else {
-        const result = secretCodes[lowerQuery];
-        if (result) {
-          setMessage(result.msg);
-          if (result.type === 'gallery' && result.items) {
-            setTimeout(() => {
-              setGalleryItems(result.items!);
-              setGalleryTitle(lowerQuery.toUpperCase());
-              setShowGallery(true);
-              setIsLoading(false);
-            }, 800);
-          } else if (result.type === 'media') {
-            setTimeout(() => {
-              setCurrentMedia({ type: result.mediaType!, src: result.src!, title: 'Secret Content' });
-              setShowPlayer(true);
-              setIsLoading(false);
-            }, 800);
-          } else if (result.action) {
-            setTimeout(() => {
-                result.action!();
-                setIsLoading(false);
-            }, 1000);
-          }
-        } else {
-          setMessage("❌ Access Denied: Invalid Code");
+      } else if (result.type === 'media') {
+        setTimeout(() => {
+          setCurrentMedia({ type: result.mediaType!, src: result.src!, title: 'Secret Content' });
+          setShowPlayer(true);
           setIsLoading(false);
-          setCurrentCode('');
-        }
+        }, 800);
+      } else if (result.action) {
+        setTimeout(() => {
+          result.action!();
+          setIsLoading(false);
+        }, 1000);
       }
-    } catch (err) {
-      console.error(err);
-      setMessage('❌ Database Error. Check connection.');
+    } else {
+      setMessage("❌ Access Denied: Invalid Code");
       setIsLoading(false);
+      setCurrentCode('');
     }
   };
 

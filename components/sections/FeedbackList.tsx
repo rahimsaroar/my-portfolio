@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { db } from "../../firebase";
-import { collection, query, orderBy, onSnapshot, limit } from "firebase/firestore";
 import { Star, Quote, Shield, TrendingUp, Users, Award } from "lucide-react";
 
 // 🔥 Custom Feedback Data with Local Images
@@ -246,22 +244,7 @@ const StatItem = ({ icon: Icon, value, label, color }: any) => {
 };
 
 const FeedbackList = () => {
-  const [feedbacks, setFeedbacks] = useState<any[]>([]);
-
-  // ✅ Firestore listener with proper cleanup
-  useEffect(() => {
-    const q = query(collection(db, "feedbacks"), orderBy("createdAt", "desc"), limit(10));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const realData = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-      setFeedbacks([...realData, ...customFeedbacks]);
-    });
-    // ✅ Cleanup: unsubscribe from Firestore listener
-    return () => {
-      unsubscribe();
-    };
-  }, []);
-
-  const displayFeedbacks = feedbacks.length > 0 ? feedbacks : customFeedbacks;
+  const displayFeedbacks = customFeedbacks;
   const half = Math.ceil(displayFeedbacks.length / 2);
   const topRow = displayFeedbacks.slice(0, half).length > 0 ? displayFeedbacks.slice(0, half) : row1Feedbacks;
   const bottomRow = displayFeedbacks.slice(half).length > 0 ? displayFeedbacks.slice(half) : row2Feedbacks;

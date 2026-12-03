@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Camera, Wrench, Sparkles, Home, Briefcase, User, Mail, Lock, LogOut, LogIn, ChevronDown, ArrowRight, UserCircle } from 'lucide-react';
+import { Menu, X, Camera, Wrench, Sparkles, Home, Briefcase, User, Mail, Lock, ArrowRight } from 'lucide-react';
 import ThemeToggle from '../ui/ThemeToggle';
-import { useAuth } from '../../context/AuthContext'; 
-import AuthModal from '../modals/AuthModal'; 
 import { RainbowButton } from '../ui/rainbow-button'; 
 import { GitHubStarButton } from '../ui/github-star'; 
-import { PremiumSignInButton } from '../ui/premium-signin-button';
 import { useNavigate } from 'react-router-dom';
 
 // ✅ onOpenTools / onOpenGallery prop দুটো সরানো হয়েছে
@@ -18,10 +15,6 @@ const AppNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   
-  const { user, logout } = useAuth();
-  const [isAuthModalOpen, setAuthModalOpen] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-
   const navigate = useNavigate();
 
   const navLinks = [
@@ -71,23 +64,6 @@ const AppNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
         window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
       }, 300);
     }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      setIsOpen(false);
-      setIsProfileMenuOpen(false);
-      navigate('/');
-    } catch (error) {
-      console.error('Logout failed', error);
-    }
-  };
-
-  const goToProfile = () => {
-    navigate('/profile');
-    setIsProfileMenuOpen(false);
-    setIsOpen(false);
   };
 
   // ✅ এখন সরাসরি /tools পেজে যাবে
@@ -234,70 +210,6 @@ const AppNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
                   </div>
                 </div>
                 
-                {/* 👤 USER PROFILE / AUTH */}
-                {user ? (
-                  <div className="relative hidden ml-2 sm:block">
-                    <button 
-                      onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                      className="group relative flex items-center gap-2.5 px-4 py-2 bg-gradient-to-br from-slate-100/80 to-slate-50/80 dark:from-slate-800/80 dark:to-slate-900/80 rounded-2xl border border-slate-200/50 dark:border-slate-700/50 hover:shadow-xl hover:shadow-purple-500/20 transition-all duration-300 backdrop-blur-sm active:scale-95"
-                    >
-                      <div className="relative">
-                        <div className="absolute -inset-0.5 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full opacity-75 group-hover:opacity-100 blur-sm transition-opacity"></div>
-                        <div className="relative overflow-hidden bg-white rounded-full shadow-lg w-7 h-7">
-                          {(user as any).photoURL ? (
-                            <img src={(user as any).photoURL} alt={(user as any).displayName || 'User'} className="object-cover w-full h-full" />
-                          ) : (
-                            <div className="flex items-center justify-center w-full h-full text-xs font-bold text-white bg-gradient-to-br from-purple-500 to-blue-500">
-                              {(user as any).displayName ? (user as any).displayName.charAt(0).toUpperCase() : 'U'}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 max-w-[80px] truncate">
-                        {(user as any).displayName?.split(' ')[0] || 'User'}
-                      </span>
-                      <ChevronDown size={14} className={`transition-all duration-300 text-slate-500 ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {/* 💎 Premium Dropdown Menu */}
-                    {isProfileMenuOpen && (
-                      <div className="absolute right-0 mt-3 overflow-hidden duration-300 border shadow-2xl w-60 bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-white/20 dark:border-white/10 shadow-purple-500/20 dark:shadow-purple-400/10 rounded-3xl animate-in fade-in slide-in-from-top-3 z-[60]">
-                        <div className="relative px-5 py-4 border-b border-slate-100/50 dark:border-slate-800/50 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-900/20 dark:to-pink-900/20">
-                          <p className="text-sm font-bold truncate text-slate-800 dark:text-white">{(user as any).displayName || 'User'}</p>
-                          <p className="text-xs truncate text-slate-500 dark:text-slate-400">{user.email}</p>
-                          <div className="absolute top-0 right-0 w-20 h-20 rounded-full bg-gradient-to-br from-purple-500/10 to-transparent blur-2xl"></div>
-                        </div>
-                        
-                        <div className="p-2">
-                          <button 
-                            onClick={goToProfile} 
-                            className="flex items-center w-full gap-3 px-4 py-3 text-sm font-medium text-left transition-all duration-300 group text-slate-700 dark:text-slate-300 hover:bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 rounded-2xl active:scale-95"
-                          >
-                            <div className="p-1.5 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform">
-                              <UserCircle size={16} />
-                            </div>
-                            My Profile
-                          </button>
-
-                          <button 
-                            onClick={handleLogout} 
-                            className="flex items-center w-full gap-3 px-4 py-3 mt-1 text-sm font-medium text-left text-red-500 transition-all duration-300 group hover:bg-red-50 dark:hover:bg-red-900/20 rounded-2xl active:scale-95"
-                          >
-                            <div className="p-1.5 rounded-xl bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400 group-hover:scale-110 transition-transform">
-                              <LogOut size={16} />
-                            </div>
-                            Logout
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="ml-2">
-                    <PremiumSignInButton onClick={() => setAuthModalOpen(true)} />
-                  </div>
-                )}
-
                 {/* 🌟 GitHub Button */}
                 <div className="relative hidden ml-2 group md:block">
                   <div className="absolute transition-all duration-500 -inset-1 bg-gradient-to-r from-purple-500/0 to-pink-500/0 group-hover:from-purple-500/20 group-hover:to-pink-500/20 rounded-2xl blur-lg"></div>
@@ -326,8 +238,6 @@ const AppNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
         </div>
       </nav>
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setAuthModalOpen(false)} />
-
       {/* 🌟 PREMIUM MOBILE OVERLAY */}
       <div 
         className={`fixed inset-0 z-[40] transition-all duration-700 lg:hidden flex flex-col px-6 overflow-y-auto no-scrollbar pb-24
@@ -340,66 +250,6 @@ const AppNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
         <div className={`absolute bottom-20 left-10 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse transition-opacity duration-1000 delay-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}></div>
 
         <div className="relative z-10">
-          {/* 👤 User Section */}
-          {user ? (
-            <div className="flex flex-col gap-3 mb-8 duration-500 animate-in slide-in-from-top-5">
-              <div className="relative p-5 overflow-hidden border shadow-2xl bg-gradient-to-br from-white/90 to-slate-50/90 dark:from-zinc-900/90 dark:to-black/90 backdrop-blur-xl rounded-3xl border-white/20 dark:border-zinc-800/50 shadow-purple-500/10">
-                <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-gradient-to-br from-purple-500/10 to-pink-500/10 blur-3xl"></div>
-                
-                <div className="relative flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="relative">
-                      <div className="absolute rounded-full -inset-1 bg-gradient-to-br from-purple-500 to-blue-500 animate-spin-slow"></div>
-                      <div className="relative overflow-hidden bg-white rounded-full shadow-xl w-14 h-14">
-                        {(user as any).photoURL ? (
-                          <img src={(user as any).photoURL} alt={(user as any).displayName || 'User'} className="object-cover w-full h-full" />
-                        ) : (
-                          <div className="flex items-center justify-center w-full h-full text-xl font-bold text-white bg-gradient-to-tr from-purple-500 to-blue-500">
-                            {(user as any).displayName ? (user as any).displayName.charAt(0).toUpperCase() : 'U'}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <div className="overflow-hidden">
-                      <div className="text-lg font-bold truncate text-slate-800 dark:text-white">{(user as any).displayName || 'User'}</div>
-                      <div className="text-xs truncate text-slate-500 dark:text-slate-400">{user.email}</div>
-                    </div>
-                  </div>
-                  
-                  <button 
-                    onClick={handleLogout} 
-                    className="relative p-3 text-red-500 transition-all duration-300 bg-white shadow-lg group dark:bg-slate-900 rounded-2xl hover:shadow-xl hover:shadow-red-500/20 active:scale-90"
-                  >
-                    <div className="absolute inset-0 transition-all duration-300 rounded-2xl bg-gradient-to-br from-red-500/0 to-red-500/0 group-hover:from-red-500/10 group-hover:to-red-500/20"></div>
-                    <LogOut size={20} className="relative z-10" />
-                  </button>
-                </div>
-              </div>
-
-              {/* 🔷 Profile Button */}
-              <button 
-                onClick={goToProfile} 
-                className="group relative flex items-center justify-center w-full gap-3 p-4 font-bold text-white transition-all duration-300 rounded-3xl overflow-hidden shadow-2xl active:scale-95 hover:scale-[1.02]"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 animate-gradient-x bg-[length:200%_auto]"></div>
-                <div className="absolute inset-0 transition-all duration-500 bg-gradient-to-r from-blue-400/0 via-purple-400/0 to-pink-400/0 group-hover:from-blue-400/30 group-hover:via-purple-400/30 group-hover:to-pink-400/30"></div>
-                <UserCircle size={20} className="relative z-10 transition-transform group-hover:scale-110" />
-                <span className="relative z-10">View My Dashboard</span>
-              </button>
-            </div>
-          ) : (
-            <button 
-              onClick={() => { setIsOpen(false); setAuthModalOpen(true); }}
-              className="group relative flex items-center justify-center w-full gap-3 py-5 mb-8 font-bold text-white duration-500 shadow-2xl rounded-3xl animate-in slide-in-from-top-5 overflow-hidden hover:scale-[1.02] active:scale-95 transition-all"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 animate-gradient-x bg-[length:200%_auto]"></div>
-              <div className="absolute inset-0 transition-all duration-500 bg-gradient-to-r from-blue-400/0 via-purple-400/0 to-pink-400/0 group-hover:from-blue-400/30 group-hover:via-purple-400/30 group-hover:to-pink-400/30"></div>
-              <LogIn size={22} className="relative z-10" />
-              <span className="relative z-10 text-lg">Sign In / Register</span>
-            </button>
-          )}
-
           {/* 🔗 Navigation Links */}
           <div className="relative z-10 flex flex-col w-full max-w-md gap-3 mx-auto mb-6">
             {navLinks.map((link, idx) => (
