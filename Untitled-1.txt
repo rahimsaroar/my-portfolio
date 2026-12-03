@@ -60,7 +60,6 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   ├── LiteHero.tsx
 │   │   ├── PhotoGallery.tsx
 │   │   ├── Projects.tsx
-│   │   ├── Resources.tsx
 │   │   ├── TechMarquee.tsx
 │   │   ├── TechStack.tsx
 │   │   └── WelcomeGreeting.tsx
@@ -134,8 +133,6 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   └── viewer.html
 │   ├── data/
 │   │   └── trades.json
-│   ├── downloads/
-│   │   └── Exam routine.pdf
 │   ├── users/
 │   │   ├── 2.png
 │   │   ├── 3.jpg

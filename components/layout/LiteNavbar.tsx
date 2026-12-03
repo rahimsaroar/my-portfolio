@@ -25,7 +25,7 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
   const navLinks = [
     { label: 'Home',     href: '#home',      icon: <Home size={18} /> },
     { label: 'Projects', href: '#projects',  icon: <Briefcase size={18} /> },
-    { label: 'Results',  href: '#resources', isSpecial: true, icon: <BookOpen size={18} /> },
+    { label: 'Results',  href: '/trades', isSpecial: true, icon: <BookOpen size={18} /> },
     { label: 'About',    href: '#about',     icon: <User size={18} /> },
     { label: 'Contact',  href: '#contact',   icon: <Mail size={18} /> },
   ];
@@ -150,7 +150,15 @@ const LiteNavbar: React.FC<NavbarProps> = ({ isDarkMode, toggleTheme }) => {
               <a
                 key={link.label}
                 href={link.href}
-                onClick={(e) => handleLinkClick(e, link.href)}
+                onClick={(e) => {
+                  if (link.isSpecial) {
+                    e.preventDefault();
+                    navigate(link.href);
+                    setIsOpen(false);
+                  } else {
+                    handleLinkClick(e, link.href);
+                  }
+                }}
                 className="flex items-center gap-4 p-3 font-semibold rounded-2xl lm-press lm-ink"
                 style={{
                   background: 'var(--lm-surface-2)',
