@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T07:53:50",
+  "updatedAt": "2026-12-03T07:18:41",
   "trades": [
     {
       "id": 1,
@@ -704,6 +704,62 @@
       "direction": "Sell",
       "result": "Win",
       "rr": 1.09
+    },
+    {
+      "id": 89,
+      "date": "2026-12-02",
+      "pair": "XAU/USD",
+      "direction": "Buy",
+      "result": "Loss",
+      "rr": -0.08
+    },
+    {
+      "id": 90,
+      "date": "2026-12-02",
+      "pair": "BTC/USD",
+      "direction": "Buy",
+      "result": "Loss",
+      "rr": -14.21
+    },
+    {
+      "id": 91,
+      "date": "2026-12-02",
+      "pair": "BTC/USD",
+      "direction": "Buy",
+      "result": "Loss",
+      "rr": -14.52
+    },
+    {
+      "id": 92,
+      "date": "2026-12-02",
+      "pair": "XAU/USD",
+      "direction": "Buy",
+      "result": "Win",
+      "rr": 11.91
+    },
+    {
+      "id": 93,
+      "date": "2026-12-02",
+      "pair": "XAU/USD",
+      "direction": "Sell",
+      "result": "Win",
+      "rr": 8.08
+    },
+    {
+      "id": 94,
+      "date": "2026-12-02",
+      "pair": "XAU/USD",
+      "direction": "Sell",
+      "result": "Win",
+      "rr": 7.93
+    },
+    {
+      "id": 95,
+      "date": "2026-12-02",
+      "pair": "XAU/USD",
+      "direction": "Sell",
+      "result": "Win",
+      "rr": 30.57
     }
   ]
 }
