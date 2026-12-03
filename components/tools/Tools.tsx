@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Calculator, Zap, RotateCcw, Hand, LayoutGrid, 
   Swords, Gift, Wifi, CloudSun, Cake, Bird, TrendingUp, Brain, Gamepad2,
-  GraduationCap, BookOpen, DownloadCloud
+  GraduationCap, BookOpen
 } from 'lucide-react';
 
 import PokemonGame from '../games/PokemonGame';
@@ -14,8 +14,6 @@ import TicTacToe from '../games/TicTacToe';
 import MemoryGame from '../games/MemoryGame';
 import GpaCalculator from './GpaCalculator'; 
 import EducationBoardResult from './EducationBoardResult'; // এই লাইনটি যোগ করুন
-// উপরের ইম্পোর্ট লাইনের সাথে যুক্ত করুন
-import MediaDownloader from './MediaDownloader';
 
 // ==========================================
 // GLOBAL PREMIUM STYLES
@@ -340,14 +338,6 @@ const Tools: React.FC = () => {
       description: 'Check Internet Speed'
     },
     {
-  id: 'media-downloader',
-  name: 'Media Downloader',
-  icon: <DownloadCloud className="text-white drop-shadow-md" size={30} />,
-  color: 'bg-gradient-to-br from-indigo-500 via-sky-500 to-cyan-400',
-  glow: 'rgba(14, 165, 233, 0.35)',
-  description: 'Download Video & Audio'
-},
-    {
       id: 'weather',
       name: 'Weather',
       icon: <CloudSun className="text-white drop-shadow-md" size={30} />,
@@ -386,7 +376,6 @@ const Tools: React.FC = () => {
       case 'rps':         return <RockPaperScissorsGame />;
       case 'gpa-calc':   return <GpaCalculator />;
       case 'pokemon': return <PokemonGame />;
-      case 'media-downloader': return <MediaDownloader />;
       case 'luck-royale':return <LuckRoyale onClose={() => setActiveApp(null)} />;
       case 'speed-test': return <SpeedTest onClose={() => setActiveApp(null)} />;
       case 'weather':    return <WeatherApp onClose={() => setActiveApp(null)} />;
