@@ -23,7 +23,6 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   ├── MemoryGame.css
 │   │   ├── MemoryGame.tsx
 │   │   ├── PokemonGame.tsx
-│   │   ├── RockPaperScissors.tsx
 │   │   ├── TicTacToe.css
 │   │   └── TicTacToe.tsx
 │   ├── layout/
@@ -65,13 +64,9 @@ Root path: c:\Users\User\Documents\rahim-saroar-mishu-portfolio
 │   │   └── WelcomeGreeting.tsx
 │   ├── tools/
 │   │   ├── BatteryOptimizer.tsx
-│   │   ├── Calculator.css
-│   │   ├── Calculator.tsx
 │   │   ├── Chatbot.tsx
-│   │   ├── EducationBoardResult.tsx
 │   │   ├── FocusTimer.css
 │   │   ├── FocusTimer.tsx
-│   │   ├── GpaCalculator.tsx
 │   │   ├── MusicPlayer.tsx
 │   │   ├── SpeedTest.css
 │   │   ├── SpeedTest.tsx

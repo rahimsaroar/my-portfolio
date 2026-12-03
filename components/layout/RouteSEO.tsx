@@ -19,7 +19,7 @@ const PAGES: Record<string, PageSEO> = {
   },
   '/tools': {
     title: 'Online Tools & Playground' + SUFFIX,
-    description: 'Free online tools by Rahim Saroar Mishu - calculator, GPA calculator, weather, focus timer, speed test and more.',
+    description: 'Free online tools and games by Rahim Saroar Mishu - weather, focus timer, speed test and more.',
   },
   '/assistant': {
     title: 'Bolto AI Assistant' + SUFFIX,

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  X, Calculator, Zap, RotateCcw, Hand, LayoutGrid, 
+  X, Zap, LayoutGrid,
   Swords, Gift, Wifi, CloudSun, Cake, Bird, TrendingUp, Brain, Gamepad2,
-  GraduationCap, BookOpen
 } from 'lucide-react';
 
 import PokemonGame from '../games/PokemonGame';
@@ -12,8 +11,6 @@ import WeatherApp from './WeatherApp';
 import FocusTimer from './FocusTimer';
 import TicTacToe from '../games/TicTacToe';
 import MemoryGame from '../games/MemoryGame';
-import GpaCalculator from './GpaCalculator'; 
-import EducationBoardResult from './EducationBoardResult'; // এই লাইনটি যোগ করুন
 
 // ==========================================
 // GLOBAL PREMIUM STYLES
@@ -124,16 +121,6 @@ const PREMIUM_STYLES = `
   }
   .modal-enter { animation: modal-in 0.35s ease forwards; }
 
-  /* RPS Animations */
-  @keyframes shakePlayer { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(-90deg); } 50% { transform: scaleX(-1) translateY(-30px) rotate(-70deg); } }
-  @keyframes shakeCPU    { 0%, 100% { transform: translateY(0) rotate(-90deg); }              50% { transform: translateY(-30px) rotate(-70deg); } }
-  .shake-p { animation: shakePlayer 0.4s ease infinite; }
-  .shake-c { animation: shakeCPU 0.4s ease infinite; }
-  .hand-default-p { transform: scaleX(-1) rotate(-90deg); }
-  .hand-default-c { transform: rotate(-90deg); }
-  @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
-  .vs-pop { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-
   /* Horizontal rule shimmer */
   @keyframes rule-glow {
     0%, 100% { opacity: 0.2; }
@@ -146,131 +133,7 @@ const PREMIUM_STYLES = `
 `;
 
 // ==========================================
-// 1. ROCK PAPER SCISSORS GAME COMPONENT
-// ==========================================
-const RockPaperScissorsGame: React.FC = () => {
-  const [pScore, setPScore] = useState(0);
-  const [cScore, setCScore] = useState(0);
-  const [status, setStatus] = useState("CHOOSE YOUR WEAPON");
-  const [pHand, setPHand] = useState("✊");
-  const [cHand, setCHand] = useState("✊");
-  const [isShaking, setIsShaking] = useState(false);
-  const [showVs, setShowVs] = useState(false);
-  const [glowColor, setGlowColor] = useState("transparent");
-
-  const hands: { [key: string]: string } = { rock: '✊', paper: '✋', scissors: '✌️' };
-
-  useEffect(() => {
-    const savedP = localStorage.getItem('pScore');
-    const savedC = localStorage.getItem('cScore');
-    if (savedP) setPScore(parseInt(savedP));
-    if (savedC) setCScore(parseInt(savedC));
-  }, []);
-
-  const resetGame = () => {
-    setPScore(0); setCScore(0);
-    localStorage.setItem('pScore', '0'); localStorage.setItem('cScore', '0');
-    setStatus("SCORE RESET"); setPHand("✊"); setCHand("✊"); setGlowColor("transparent"); setShowVs(false);
-  };
-
-  const playGame = (userChoice: string) => {
-    if (isShaking) return;
-    setPHand("✊"); setCHand("✊"); setStatus("WAIT...");
-    setIsShaking(true); setShowVs(false); setGlowColor("transparent");
-
-    setTimeout(() => {
-      setIsShaking(false); setShowVs(true);
-      const choices = ['rock', 'paper', 'scissors'];
-      const cpuChoice = choices[Math.floor(Math.random() * 3)];
-      setPHand(hands[userChoice]); setCHand(hands[cpuChoice]);
-
-      if (userChoice === cpuChoice) {
-        setStatus("DRAW!"); setGlowColor("rgba(148, 163, 184, 0.35)");
-      } else if (
-        (userChoice === 'rock' && cpuChoice === 'scissors') ||
-        (userChoice === 'paper' && cpuChoice === 'rock') ||
-        (userChoice === 'scissors' && cpuChoice === 'paper')
-      ) {
-        setStatus("YOU WIN!");
-        const newScore = pScore + 1; setPScore(newScore);
-        localStorage.setItem('pScore', newScore.toString());
-        setGlowColor("rgba(16, 185, 129, 0.4)");
-      } else {
-        setStatus("CPU WINS!");
-        const newScore = cScore + 1; setCScore(newScore);
-        localStorage.setItem('cScore', newScore.toString());
-        setGlowColor("rgba(239, 68, 68, 0.4)");
-      }
-      setTimeout(() => setGlowColor("transparent"), 800);
-    }, 700);
-  };
-
-  return (
-    <div className="relative flex flex-col items-center justify-center w-full h-full tools-root">
-      <div
-        className="relative bg-neutral-950 p-8 rounded-[40px] w-full max-w-[400px] text-center"
-        style={{ border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 32px 80px rgba(0,0,0,0.7)' }}
-      >
-        {/* Ambient glow */}
-        <div
-          className="absolute inset-0 -z-10 rounded-[40px] transition-all duration-500 pointer-events-none blur-2xl opacity-60"
-          style={{ background: glowColor }}
-        />
-        {/* Top line */}
-        <div className="absolute top-0 h-px left-8 right-8 card-top-line" />
-
-        {/* Score */}
-        <div className="flex justify-between p-4 mb-8 rounded-2xl" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
-          <div className="w-1/2 text-center" style={{ borderRight: '1px solid rgba(255,255,255,0.07)' }}>
-            <div className="text-[9px] font-bold tracking-[0.2em] text-white/30 tools-mono">PLAYER</div>
-            <div className="text-3xl font-black text-white">{pScore}</div>
-          </div>
-          <div className="w-1/2 text-center">
-            <div className="text-[9px] font-bold tracking-[0.2em] text-white/30 tools-mono">CPU</div>
-            <div className="text-3xl font-black text-white">{cScore}</div>
-          </div>
-        </div>
-
-        {/* Arena */}
-        <div className="flex justify-between items-center py-8 min-h-[150px] relative">
-          <div className={`text-[70px] leading-none ${isShaking ? 'shake-p' : 'hand-default-p'}`}>{pHand}</div>
-          {showVs && (
-            <div className="absolute z-10 flex items-center justify-center w-10 h-10 text-[11px] font-black text-white -translate-x-1/2 -translate-y-1/2 rounded-full left-1/2 top-1/2 vs-pop" style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', boxShadow: '0 0 20px rgba(99,102,241,0.5)' }}>
-              VS
-            </div>
-          )}
-          <div className={`text-[70px] leading-none ${isShaking ? 'shake-c' : 'hand-default-c'}`}>{cHand}</div>
-        </div>
-
-        <div className="font-black text-white mb-8 text-lg min-h-[28px] tracking-[0.15em] tools-mono">{status}</div>
-
-        <div className="grid grid-cols-3 gap-3">
-          {[{id:'rock',emoji:'✊',label:'ROCK'},{id:'paper',emoji:'✋',label:'PAPER'},{id:'scissors',emoji:'✌️',label:'SCISSORS'}].map((btn) => (
-            <button
-              key={btn.id}
-              onClick={() => playGame(btn.id)}
-              disabled={isShaking}
-              className="p-3 transition-all duration-200 group rounded-2xl hover:-translate-y-1"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = 'rgba(99,102,241,0.6)')}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)')}
-            >
-              <span className="block mb-1 text-2xl transition-transform group-hover:scale-110">{btn.emoji}</span>
-              <span className="text-[9px] font-bold tracking-[0.18em] text-white/30 group-hover:text-indigo-400 transition-colors tools-mono">{btn.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <button onClick={resetGame} className="flex items-center gap-2 mt-8 text-[11px] font-bold transition-colors text-white/20 hover:text-red-400 tools-mono tracking-widest">
-        <RotateCcw size={11} /> RESET SCORE
-      </button>
-    </div>
-  );
-};
-
-// ==========================================
-// 2. MAIN TOOLS (APP LAUNCHER) COMPONENT
+// MAIN TOOLS (APP LAUNCHER) COMPONENT
 // ==========================================
 const Tools: React.FC = () => {
   const [activeApp, setActiveApp] = useState<string | null>(null);
@@ -289,30 +152,6 @@ const Tools: React.FC = () => {
   }, []);
 
   const apps = [
-    {
-      id: 'result-checker',
-      name: 'Board Result',
-      icon: <BookOpen className="text-white drop-shadow-md" size={30} />, // এখানে আপনার ইম্পোর্ট করা আইকনটি দিন
-      color: 'bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-700', // কার্ডের কালার থিম
-      glow: 'rgba(79,70,229,0.35)', // গ্লো ইফেক্ট
-      description: 'Check SSC/HSC Results' // কার্ডের নিচের ছোট লেখা
-    },
-    {
-      id: 'rps',
-      name: 'RPS Game',
-      icon: <Hand className="text-white rotate-90 drop-shadow-md" size={30} />,
-      color: 'bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500',
-      glow: 'rgba(99,102,241,0.35)',
-      description: 'Rock Paper Scissors'
-    },
-    {
-      id: 'gpa-calc',
-      name: 'GPA Scientific',
-      icon: <GraduationCap className="text-white drop-shadow-md" size={30} />,
-      color: 'bg-gradient-to-br from-teal-400 via-emerald-500 to-green-600',
-      glow: 'rgba(16,185,129,0.35)',
-      description: 'HSC & Varsity CGPA'
-    },
     {
       id: 'pokemon',
       name: 'PokéBattle',
@@ -373,8 +212,6 @@ const Tools: React.FC = () => {
 
   const renderActiveApp = () => {
     switch (activeApp) {
-      case 'rps':         return <RockPaperScissorsGame />;
-      case 'gpa-calc':   return <GpaCalculator />;
       case 'pokemon': return <PokemonGame />;
       case 'luck-royale':return <LuckRoyale onClose={() => setActiveApp(null)} />;
       case 'speed-test': return <SpeedTest onClose={() => setActiveApp(null)} />;
@@ -382,7 +219,6 @@ const Tools: React.FC = () => {
       case 'focus':      return <FocusTimer onClose={() => setActiveApp(null)} />;
       case 'tictactoe':  return <TicTacToe onClose={() => setActiveApp(null)} />;
       case 'memory': return <MemoryGame onClose={() => setActiveApp(null)} />;
-      case 'result-checker': return <EducationBoardResult />;
       default:           return null;
     }
   };

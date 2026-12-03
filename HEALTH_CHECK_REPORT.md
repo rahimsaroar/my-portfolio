@@ -527,14 +527,6 @@ for index, news in enumerate(news_data[:5]):
 
 ## REACT PERFORMANCE - MEDIUM (5)
 
-### 53. Calculator Component useEffect Issue - Calculator.tsx:20-30
-**File**: `components/tools/Calculator.tsx`  
-**Location**: Lines 20-30  
-**Issue**: Incomplete dependency array in useEffect  
-**Fix**: Add missing dependencies  
-
----
-
 ### 54. Multiple Inline Style Objects - Various components
 **Issue**: Style objects recreated on every render  
 **Fix**: Move to `useMemo` or extract as constants  
