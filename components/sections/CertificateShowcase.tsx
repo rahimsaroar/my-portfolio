@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, Maximize2, X } from 'lucide-react';
 import ThreeDCertificate from '../ui/ThreeDCertificate';
-import SectionBackground from '../ui/SectionBackground';
 import useMobileDetect from '../../hooks/useMobileDetect';
 
 // ─────────────────────────────────────────────────────────────
@@ -30,7 +29,7 @@ const certificates: Certificate[] = [
 const PER_ROW: 3 | 4 = 3;
 
 // মোবাইলেও 3D (WebGL) চালাতে চাইলে true করো। এখন মোবাইলে হালকা ভার্সন চলে।
-const USE_3D_ON_MOBILE = true;
+const USE_3D_ON_MOBILE = false;
 
 // ── ফন্ট ─────────────────────────────────────────────────────
 const FONT_HEAD = '"Syne", "Space Grotesk", system-ui, sans-serif';
@@ -59,7 +58,7 @@ const STREAKS: { axis: 'x' | 'y'; line: number; dur: number; delay: number; colo
   { axis: 'y', line: 19, dur: 10, delay: 9,   color: '167,139,250' },
 ];
 
-const CertificateBackground: React.FC<{ rich: boolean }> = ({ rich }) => (
+const SectionBackground: React.FC<{ rich: boolean }> = ({ rich }) => (
   <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
     {/* ভাসমান রঙিন আলো (blur filter ছাড়া, তাই হালকা) */}
     <div className="absolute rounded-full cert-blob-a w-[44rem] h-[44rem] -top-60 -left-60" style={{ background: 'radial-gradient(circle, rgba(37,99,235,0.28), transparent 65%)' }} />
@@ -334,8 +333,7 @@ const CertificateShowcase: React.FC = () => {
         }
       `}</style>
 
-      <SectionBackground />
-      <CertificateBackground rich={rich} />
+      <SectionBackground rich={rich} />
 
       <div className="container relative z-10 px-6 mx-auto max-w-[1400px]">
         {/* Header */}
