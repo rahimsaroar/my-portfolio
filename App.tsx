@@ -38,7 +38,7 @@ import BoltoAssistant from './pages/BoltoAssistant';
 const About          = lazy(() => import('./components/sections/About'));
 const LiteAbout      = lazy(() => import('./components/sections/LiteAbout'));
 const Projects       = lazy(() => import('./components/sections/Projects'));
-const FacebookFeed   = lazy(() => import('./components/sections/FacebookFeed'));
+const CertificateShowcase   = lazy(() => import('./components/sections/CertificateShowcase'));
 const Journey        = lazy(() => import('./components/sections/Journey'));
 const FeedbackList   = lazy(() => import('./components/sections/FeedbackList'));
 const FeedbackSlider = lazy(() => import('./components/sections/FeedbackSlider'));
@@ -349,7 +349,7 @@ const AppContent: React.FC = () => {
                 <Reveal>
                   <ErrorBoundary level="section">
                     <Suspense fallback={<SectionFallback />}>
-                      <FacebookFeed />
+                      <CertificateShowcase />
                     </Suspense>
                   </ErrorBoundary>
                 </Reveal>
