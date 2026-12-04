@@ -1,5 +1,6 @@
 import React from 'react';
 import { Code, Cpu, Database, Server, Terminal, Globe, Zap } from 'lucide-react';
+import SectionBackground from '../ui/SectionBackground';
 
 const TechStack: React.FC = () => {
   const techs = [
@@ -13,11 +14,12 @@ const TechStack: React.FC = () => {
   ];
 
   return (
-    <section className="py-10 bg-slate-50 dark:bg-slate-900 border-y border-slate-100 dark:border-slate-800 overflow-hidden">
-      <div className="container mx-auto px-4 mb-6 text-center lg:text-left">
+    <section className="relative py-10 bg-slate-50 dark:bg-black border-y border-slate-100 dark:border-slate-800 overflow-hidden">
+      <SectionBackground />
+      <div className="container relative z-10 mx-auto px-4 mb-6 text-center lg:text-left">
          <h3 className="text-xl font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest text-center">Technologies I Use</h3>
       </div>
-      <div className="relative flex overflow-x-hidden group">
+      <div className="relative z-10 flex overflow-x-hidden group">
         <div className="animate-marquee whitespace-nowrap flex items-center gap-12 px-6">
           {/* Double the list for seamless loop */}
           {[...techs, ...techs, ...techs, ...techs].map((tech, index) => (

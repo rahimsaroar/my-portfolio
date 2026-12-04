@@ -1,9 +1,11 @@
 import React from 'react';
 import { Award } from 'lucide-react';
+import SectionBackground from '../ui/SectionBackground';
 
 const Certifications: React.FC = () => {
   return (
-    <section id="certifications" className="py-20 bg-primary relative overflow-hidden">
+    <section id="certifications" className="relative py-20 bg-primary overflow-hidden">
+      <SectionBackground />
       {/* Decorative Background */}
       <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
       <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>

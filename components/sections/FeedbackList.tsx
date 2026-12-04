@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Star, Quote, Shield, TrendingUp, Users, Award } from "lucide-react";
+import SectionBackground from '../ui/SectionBackground';
 
 // 🔥 Custom Feedback Data with Local Images
 const customFeedbacks = [
@@ -250,7 +251,8 @@ const FeedbackList = () => {
   const bottomRow = displayFeedbacks.slice(half).length > 0 ? displayFeedbacks.slice(half) : row2Feedbacks;
 
   return (
-    <section className="relative py-12 sm:py-16 md:py-24 overflow-hidden transition-colors duration-300 bg-slate-50 dark:bg-[#080808]">
+    <section className="relative py-12 sm:py-16 md:py-24 overflow-hidden transition-colors duration-300 bg-slate-50 dark:bg-black">
+      <SectionBackground />
 
       {/* Styles */}
       <style>{`
@@ -308,23 +310,6 @@ const FeedbackList = () => {
           }
         }
 
-        @keyframes float-slow {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-18px) rotate(3deg); }
-        }
-        @keyframes float-medium {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-12px) rotate(-2deg); }
-        }
-        .float-slow { animation: float-slow 8s ease-in-out infinite; }
-        .float-medium { animation: float-medium 6s ease-in-out infinite; }
-
-        @keyframes pulse-glow {
-          0%, 100% { opacity: 0.3; }
-          50% { opacity: 0.6; }
-        }
-        .pulse-glow { animation: pulse-glow 4s ease-in-out infinite; }
-
         .stat-divider {
           width: 1px;
           height: 28px;
@@ -351,29 +336,6 @@ const FeedbackList = () => {
           }
         }
       `}</style>
-
-      {/* ── Ambient Background ── */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Main center glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] sm:w-[600px] h-[400px] sm:h-[600px] rounded-full pulse-glow"
-          style={{ background: "radial-gradient(circle, rgba(234,179,8,0.06) 0%, transparent 70%)" }} />
-        {/* Top-left violet glow */}
-        <div className="absolute -top-20 -left-20 w-60 sm:w-80 h-60 sm:h-80 rounded-full blur-[60px] sm:blur-[80px] opacity-20"
-          style={{ background: "radial-gradient(circle, rgba(139,92,246,0.4), transparent)" }} />
-        {/* Bottom-right cyan glow */}
-        <div className="absolute -bottom-20 -right-20 w-60 sm:w-80 h-60 sm:h-80 rounded-full blur-[60px] sm:blur-[80px] opacity-20"
-          style={{ background: "radial-gradient(circle, rgba(6,182,212,0.4), transparent)" }} />
-
-        {/* Floating decorative shapes - hidden on mobile for performance */}
-        <div className="hidden sm:block float-slow absolute top-20 left-[12%] w-3 h-3 rounded-full bg-amber-400/30 blur-[2px]" />
-        <div className="hidden sm:block float-medium absolute top-40 right-[15%] w-2 h-2 rounded-full bg-purple-400/40" style={{ animationDelay: "1s" }} />
-        <div className="hidden sm:block float-slow absolute bottom-32 left-[20%] w-2 h-2 rounded-full bg-cyan-400/40" style={{ animationDelay: "2s" }} />
-        <div className="hidden sm:block float-medium absolute bottom-20 right-[25%] w-3 h-3 rounded-full bg-rose-400/30 blur-[1px]" style={{ animationDelay: "0.5s" }} />
-
-        {/* Subtle grid pattern */}
-        <div className="absolute inset-0 opacity-[0.015] dark:opacity-[0.03]"
-          style={{ backgroundImage: "radial-gradient(circle, #94a3b8 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
-      </div>
 
       {/* ── Section Header - MOBILE OPTIMIZED ── */}
       <div className="container relative z-10 px-4 mx-auto mb-6 text-center sm:mb-8 md:mb-10">
@@ -423,7 +385,7 @@ const FeedbackList = () => {
       </div>
 
       {/* ── Row 1: Left Scroll ── */}
-      <div className="relative flex w-full mb-3 overflow-hidden sm:mb-4 mask-gradient-x">
+      <div className="relative z-10 flex w-full mb-3 overflow-hidden sm:mb-4 mask-gradient-x">
         <div className="flex gap-3 py-2 sm:gap-5 sm:py-3 animate-marquee-left">
           {[...topRow, ...topRow, ...topRow].map((item, index) => (
             <FeedbackCard key={`row1-${item.id}-${index}`} item={item} />
@@ -432,7 +394,7 @@ const FeedbackList = () => {
       </div>
 
       {/* ── Row 2: Right Scroll ── */}
-      <div className="relative flex w-full overflow-hidden mask-gradient-x">
+      <div className="relative z-10 flex w-full overflow-hidden mask-gradient-x">
         <div className="flex gap-3 py-2 sm:gap-5 sm:py-3 animate-marquee-right">
           {[...bottomRow, ...bottomRow, ...bottomRow].map((item, index) => (
             <FeedbackCard key={`row2-${item.id}-${index}`} item={item} />

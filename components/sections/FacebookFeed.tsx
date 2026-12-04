@@ -1,5 +1,6 @@
 import React from 'react';
 import { Facebook, ExternalLink, ThumbsUp, MessageCircle, Share2 } from 'lucide-react';
+import SectionBackground from '../ui/SectionBackground';
 
 const FacebookFeed: React.FC = () => {
   
@@ -40,9 +41,7 @@ const FacebookFeed: React.FC = () => {
   return (
     // 🔥 FIX: Theme based background (Light: Slate-50, Dark: Dark Blue)
     <section className="relative py-20 overflow-hidden transition-colors duration-500 border-t bg-slate-50 dark:bg-black border-slate-200 dark:border-zinc-900">
-      
-      {/* Background Glow (Theme Adaptive) */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/5 dark:bg-blue-600/5 rounded-full blur-[120px] pointer-events-none" />
+      <SectionBackground />
 
       <div className="container relative z-10 px-6 mx-auto">
         

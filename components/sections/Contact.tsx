@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mail, MessageSquare, Send, Github, Linkedin, Twitter, Phone, MapPin, Sparkles, Zap, CheckCircle2 } from 'lucide-react';
+import SectionBackground from '../ui/SectionBackground';
 
 const contactStyles = `
   @import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;900&display=swap');
@@ -35,14 +36,6 @@ const contactStyles = `
   /* Rotating ring */
   @keyframes spin-slow { to { transform: rotate(360deg); } }
   .contact-ring { animation: spin-slow 12s linear infinite; }
-
-  /* Orb pulse */
-  @keyframes orb-pulse {
-    0%, 100% { opacity: 0.12; transform: scale(1); }
-    50%       { opacity: 0.22; transform: scale(1.08); }
-  }
-  .contact-orb-1 { animation: orb-pulse 7s ease-in-out infinite; }
-  .contact-orb-2 { animation: orb-pulse 9s ease-in-out infinite; animation-delay: -4s; }
 
   /* Submit button shine */
   .contact-submit-btn {
@@ -175,21 +168,9 @@ const Contact: React.FC = () => {
 
       <section
         id="contact"
-        className="relative py-32 overflow-hidden transition-colors duration-500 bg-gradient-to-br from-slate-50 via-white to-blue-50/30 dark:from-black dark:via-zinc-950 dark:to-black"
+        className="relative py-32 overflow-hidden transition-colors duration-500 bg-slate-50 dark:bg-black"
       >
-
-        {/* ── Background Glows ── */}
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-          <div className="contact-orb-1 absolute top-10 left-[-10%] w-[550px] h-[550px] bg-blue-500/10 rounded-full blur-[130px]" />
-          <div className="contact-orb-2 absolute bottom-10 right-[-10%] w-[500px] h-[500px] bg-purple-500/10 rounded-full blur-[120px]" />
-          {/* Subtle grid lines */}
-          <div className="absolute inset-0 opacity-[0.018] dark:opacity-[0.035]"
-            style={{
-              backgroundImage: 'linear-gradient(rgba(99,102,241,1) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,1) 1px, transparent 1px)',
-              backgroundSize: '70px 70px'
-            }}
-          />
-        </div>
+        <SectionBackground />
 
         <div className="container relative z-10 px-4 mx-auto md:px-8">
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import SectionBackground from '../ui/SectionBackground';
 import { Rocket, Trophy, BookOpen, Lightbulb, Star, Baby, Briefcase, GraduationCap, TrendingUp, ShieldCheck } from 'lucide-react';
 
 const Journey: React.FC = () => {
@@ -88,13 +89,7 @@ const Journey: React.FC = () => {
 
   return (
     <section id="journey" className="relative py-24 overflow-hidden transition-colors duration-500 bg-slate-50 dark:bg-black">
-      {/* 🌟 Background Elements (Premium Glows) */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-          <div className="absolute top-[20%] right-0 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[120px]"></div>
-          <div className="absolute bottom-[10%] left-0 w-[500px] h-[500px] bg-purple-500/10 rounded-full blur-[120px]"></div>
-          {/* Grid Pattern */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-      </div>
+      <SectionBackground />
 
       <div className="container relative z-10 max-w-5xl px-4 mx-auto">
         

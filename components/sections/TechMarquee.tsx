@@ -1,5 +1,5 @@
 import React from 'react';
-import { Terminal, Globe, Zap, Server, Cpu, Sparkles, FileCode, Github } from 'lucide-react';
+import { Terminal, Globe, Zap, Server, Cpu, Sparkles, FileCode, Github, TrendingUp, LineChart, Activity } from 'lucide-react';
 
 const TechMarquee: React.FC = () => {
   const techs = [
@@ -11,18 +11,17 @@ const TechMarquee: React.FC = () => {
     { name: 'Gemini AI', icon: <Sparkles size={24} />, color: 'text-purple-400' },
     { name: 'VS Code', icon: <FileCode size={24} />, color: 'text-blue-500' },
     { name: 'Github', icon: <Github size={24} />, color: 'text-white' },
+    { name: 'Exness', icon: <TrendingUp size={24} />, color: 'text-green-400' },
+    { name: 'TradingView', icon: <LineChart size={24} />, color: 'text-blue-400' },
+    { name: 'MetaTrader 5', icon: <Activity size={24} />, color: 'text-green-500' },
   ];
 
   return (
     <section className="relative py-8 overflow-hidden bg-black border-y border-zinc-900">
       <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-r from-black via-transparent to-black"></div>
       
-      <div className="container relative z-20 px-4 mx-auto mb-4">
-        <p className="text-xs font-bold text-zinc-500 uppercase tracking-[0.2em] text-center">Powering My Workflow</p>
-        </div>
-
       <div className="relative flex overflow-x-hidden group">
-        <div className="flex items-center gap-12 px-6 animate-marquee whitespace-nowrap">
+        <div className="flex items-center gap-12 px-6 animate-marquee whitespace-nowrap" style={{ animationDuration: '50s' }}>
           {/* Triple the list for seamless loop on wide screens */}
           {[...techs, ...techs, ...techs].map((tech, index) => (
             <div 

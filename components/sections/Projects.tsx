@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, MouseEvent } from 'react';
 import { PROJECTS } from '../../constants';
 import { ChevronRight, X, Copy, Check, Terminal, Play, Eye, ExternalLink } from 'lucide-react';
 import Tilt3D from '../ui/Tilt3D';
+import SectionBackground from '../ui/SectionBackground';
 
 // ---------------------------------------------------------
 // ♟️ Chess section helpers (YouTube IFrame API + royal styles)
@@ -459,8 +460,9 @@ if __name__ == "__main__":
   }, [showCodeModal]);
 
   return (
-    <section id="projects" className="relative py-12 transition-colors duration-300 md:py-24 bg-slate-50 dark:bg-black">
-      <div className="container px-4 mx-auto md:px-8">
+    <section id="projects" className="relative py-12 overflow-hidden transition-colors duration-300 md:py-24 bg-slate-50 dark:bg-black">
+      <SectionBackground />
+      <div className="container relative z-10 px-4 mx-auto md:px-8">
         
         <div className="mb-10 text-center md:mb-16">
           <h2 className="mb-4 text-2xl font-extrabold md:text-4xl text-slate-900 dark:text-white">Featured Projects</h2>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Sparkles, Github, Facebook, Linkedin, Instagram, TrendingUp, Mail, Coffee } from 'lucide-react';
 import Tilt3D from '../ui/Tilt3D';
+import SectionBackground from '../ui/SectionBackground';
 import { triggerIsland } from '../layout/DynamicIsland';
 
 const Hero: React.FC = () => {
@@ -64,20 +65,10 @@ const Hero: React.FC = () => {
   }, [text, isDeleting, loopNum, typingSpeed]);
 
   return (
-    <section id="home" className="relative flex items-center min-h-screen pt-24 pb-12 overflow-hidden transition-colors duration-300 bg-white dark:bg-black">
+    <section id="home" className="relative flex items-center min-h-screen pt-24 pb-12 overflow-hidden transition-colors duration-300 bg-slate-50 dark:bg-black">
       
       {/* 🔥 CSS Animations */}
       <style>{`
-        @keyframes blob {
-          0%   { transform: translate(0px, 0px) scale(1); }
-          33%  { transform: translate(30px, -50px) scale(1.1); }
-          66%  { transform: translate(-20px, 20px) scale(0.9); }
-          100% { transform: translate(0px, 0px) scale(1); }
-        }
-        .animate-blob { animation: blob 7s infinite; }
-        .animation-delay-2000 { animation-delay: 2s; }
-        .animation-delay-4000 { animation-delay: 4s; }
-
         @keyframes steam {
           0%   { transform: translateY(0px) translateX(0px) scaleX(1);    opacity: 0.7; }
           25%  { transform: translateY(-5px)  translateX(3px)  scaleX(1.1); opacity: 0.5; }
@@ -223,18 +214,7 @@ const Hero: React.FC = () => {
         .ring-pulse-3 { animation: ring-pulse 2.5s ease-out infinite 1.6s; }
       `}</style>
 
-      {/* GRID BACKGROUND */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
-      </div>
-
-      {/* BACKGROUND BLOBS */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 -right-4 w-96 h-96 bg-purple-500/30 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[128px] opacity-50 dark:opacity-40 animate-blob"></div>
-        <div className="absolute top-0 -right-4 w-96 h-96 bg-blue-500/30 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[128px] opacity-50 dark:opacity-40 animate-blob animation-delay-2000"></div>
-        <div className="absolute -bottom-32 -left-20 w-96 h-96 bg-pink-500/30 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[128px] opacity-50 dark:opacity-40 animate-blob animation-delay-4000"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-cyan-500/10 rounded-full mix-blend-multiply dark:mix-blend-screen filter blur-[100px] opacity-30 dark:opacity-20 animate-pulse"></div>
-      </div>
+      <SectionBackground />
 
       <div className="container relative z-10 px-4 mx-auto md:px-8">
         <div className="flex flex-col-reverse items-center justify-between gap-12 lg:flex-row lg:gap-20">
