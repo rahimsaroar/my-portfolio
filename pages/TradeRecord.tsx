@@ -57,7 +57,7 @@ const LOAD_STEP = 10;
 
 /* ⚠️ নিজের আসল লিংক এখানে বসাও */
 const EXNESS_URL = 'https://one.exnessonelink.com/a/lf1vnth4dm';
-const TELEGRAM_URL = 'https://t.me/rahim_saroar';
+const TELEGRAM_URL = 'https://t.me/+ptA2fnvy6NI1ZmQ9';
 
 const rise: Variants = {
   hidden: { opacity: 0, y: 16 },
